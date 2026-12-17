@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import { getClinicContext } from '@/lib/data/clinic';
 import PatientDetail, {
   type PatientAppointment,
@@ -11,11 +11,11 @@ export default async function PatientPage({ params }: { params: { id: string } }
   const clinic = await getClinicContext(user.id);
   if (!clinic) notFound();
 
-  const supabase = createClient();
+  const db = createClient();
 
   // Row level security already limits this to the user's clinic; the explicit
   // clinic_id filter keeps the intent obvious.
-  const { data: patient } = await supabase
+  const { data: patient } = await db
     .from('patients')
     .select('id, full_name, phone, email, date_of_birth, status')
     .eq('id', params.id)
@@ -25,13 +25,13 @@ export default async function PatientPage({ params }: { params: { id: string } }
   if (!patient) notFound();
 
   const [{ data: noteRows }, { data: appointmentRows }] = await Promise.all([
-    supabase
+    db
       .from('patient_notes')
       .select('id, body, created_at')
       .eq('patient_id', patient.id)
       .order('created_at', { ascending: false })
       .limit(50),
-    supabase
+    db
       .from('appointments')
       .select('id, starts_at, professional, status')
       .eq('patient_id', patient.id)

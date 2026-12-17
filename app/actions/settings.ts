@@ -1,10 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import { goalsSchema, profileSchema, settingsSchema } from '@/lib/validation';
 import { localDate } from '@/lib/data/health';
-import { logDbError } from '@/lib/supabase/log';
+import { logDbError } from '@/lib/db/log';
 
 export type SettingsResult = { status: 'ok' } | { status: 'error' };
 
@@ -45,7 +45,7 @@ export async function updateSettings(formData: FormData): Promise<SettingsResult
     return { status: 'error' };
   }
 
-  const supabase = createClient();
+  const db = createClient();
 
   // Stored as +digits so inbound WhatsApp messages match on lookup.
   const digits = (profile.data.phone ?? '').replace(/\D/g, '');
@@ -53,7 +53,7 @@ export async function updateSettings(formData: FormData): Promise<SettingsResult
 
   // Upsert, not update: an account created before the schema existed has no
   // profile row, and an update would report success while changing nothing.
-  const { error: profileError } = await supabase
+  const { error: profileError } = await db
     .from('profiles')
     .upsert({
       id: user.id,
@@ -65,7 +65,7 @@ export async function updateSettings(formData: FormData): Promise<SettingsResult
       timezone: profile.data.timezone,
     }, { onConflict: 'id' });
 
-  const { error: settingsError } = await supabase
+  const { error: settingsError } = await db
     .from('user_settings')
     .upsert({
       user_id: user.id,
@@ -80,7 +80,7 @@ export async function updateSettings(formData: FormData): Promise<SettingsResult
   // A changed goal applies from today, leaving past days with the goal that
   // was in force when they happened.
   const today = localDate(profile.data.timezone);
-  const { error: goalsError } = await supabase.from('goals').upsert(
+  const { error: goalsError } = await db.from('goals').upsert(
     [
       { user_id: user.id, metric: 'steps' as const, target: goals.data.steps, effective_from: today },
       { user_id: user.id, metric: 'sleep_hours' as const, target: goals.data.sleepHours, effective_from: today },

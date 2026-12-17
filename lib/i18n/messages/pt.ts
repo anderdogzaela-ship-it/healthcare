@@ -809,7 +809,7 @@ const pt: Messages = {
       usersDetail: 'Navegador e celular, em 3 idiomas',
       app: 'Next.js na Vercel',
       appDetail: 'Páginas, ações de servidor, rotas de API',
-      db: 'Supabase',
+      db: 'Neon',
       dbDetail: 'Postgres, autenticação, segurança em nível de linha',
       ai: 'Provedor de IA',
       aiDetail: 'Claude ou Gemini, com uso de ferramentas',
@@ -899,7 +899,7 @@ const pt: Messages = {
           id: 'processors',
           title: 'Prestadores de serviço',
           paragraphs: [
-            'O Supabase guarda o banco de dados e cuida do login. A Vercel hospeda a aplicação. O provedor de IA gera as respostas do assistente. O Stripe processa os pagamentos, quando as assinaturas estão ativas. Um provedor de mensagens, conectado pelo n8n, envia os lembretes por WhatsApp, quando uma clínica os ativa.',
+            'O Neon armazena os dados e o Better Auth cuida do login. A Vercel hospeda a aplicação. O provedor de IA gera as respostas do assistente. O Stripe processa os pagamentos, quando as assinaturas estão ativas. Um provedor de mensagens, conectado pelo n8n, envia os lembretes por WhatsApp, quando uma clínica os ativa.',
             'Esses prestadores podem tratar dados fora do seu país, conforme os próprios compromissos de segurança e privacidade.',
           ],
         },

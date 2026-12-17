@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { requireUser } from '@/lib/supabase/server';
+import { requireUser } from '@/lib/db/server';
 import { getClinicContext } from '@/lib/data/clinic';
 import { getClinicUsage } from '@/lib/billing/limits';
 import { billingConfigured } from '@/lib/billing/stripe';

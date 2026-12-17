@@ -1,19 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-/**
- * The end-to-end flow against a real Supabase project.
- *
- * Skipped unless the environment points at one, so `npm run test:e2e` still
- * passes on a machine that only has the code. Email confirmation must be off
- * in Supabase (Authentication → Providers → Email) for sign-up to return a
- * session immediately; with it on, the flow stops at "check your email", which
- * the first test asserts instead.
- */
-const configured =
-  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
-  !process.env.NEXT_PUBLIC_SUPABASE_URL!.includes('placeholder');
+// Avoid waiting for a third-party font service during local runs.
+test.beforeEach(async ({ context }) => {
+  await context.route('https://fonts.googleapis.com/**', route => route.abort());
+});
 
-test.skip(!configured, 'Set NEXT_PUBLIC_SUPABASE_URL to a real project to run these.');
+// Explicit opt-in because these tests create accounts and health records.
+test.skip(process.env.E2E_DATABASE !== '1' || !process.env.DATABASE_URL,
+  'Set E2E_DATABASE=1 and DATABASE_URL for an isolated test database.');
 
 const password = 'Str0ng-Passw0rd!';
 const email = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
@@ -37,15 +31,6 @@ test('sign up, log health data, and see it on the dashboard', async ({ page }) =
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create Account' }).click();
 
-  const confirmationRequired = page.getByText(/we sent a confirmation link/i);
-  if (await confirmationRequired.isVisible({ timeout: 10_000 }).catch(() => false)) {
-    test.info().annotations.push({
-      type: 'note',
-      description: 'Email confirmation is on; the rest of the flow needs a confirmed account.',
-    });
-    return;
-  }
-
   // --- empty dashboard -----------------------------------------------------
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
   await expect(page.getByText(/waiting for its first entry/i)).toBeVisible();
@@ -61,17 +46,17 @@ test('sign up, log health data, and see it on the dashboard', async ({ page }) =
   await page.getByRole('button', { name: 'Headache' }).click();
   await page.getByRole('button', { name: /Save Health Log/ }).click();
 
-  await expect(page.getByText('Log Saved!')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Log Saved!' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/68 bpm looks healthy/)).toBeVisible();
 
   // --- the dashboard now shows it -----------------------------------------
   await page.goto('/dashboard');
   await expect(page.getByText(/waiting for its first entry/i)).toHaveCount(0);
-  await expect(page.getByText('68')).toBeVisible();
+  await expect(page.getByText(/^68 bpm$/)).toBeVisible();
   await expect(page.getByText('118/76')).toBeVisible();
 });
 
-test('settings persist and the language choice follows the account', async ({ page }) => {
+test('settings persist across sign-out and password sign-in', async ({ page }) => {
   const address = email();
 
   await page.goto('/signup');
@@ -82,19 +67,22 @@ test('settings persist and the language choice follows the account', async ({ pa
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create Account' }).click();
 
-  if (await page.getByText(/we sent a confirmation link/i).isVisible({ timeout: 10_000 }).catch(() => false)) {
-    test.skip(true, 'Email confirmation is on.');
-  }
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
 
   await page.goto('/settings');
   await page.getByLabel('Full Name').fill('Renamed Tester');
-  await page.getByLabel('WhatsApp number').fill('+55 11 98888-7777');
+  await page.getByLabel('WhatsApp number').fill('+55 11 ' + Date.now().toString().slice(-9));
   await page.getByLabel('Daily step goal').fill('9000');
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect(page.getByRole('button', { name: /Saved!/ })).toBeVisible({ timeout: 20_000 });
 
-  // Reload to prove it came back from the database rather than from state.
-  await page.reload();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.locator('#login-email').fill(address);
+  await page.locator('#login-password').fill(password);
+  await page.locator('button[type=submit]').click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto('/settings');
   await expect(page.getByLabel('Full Name')).toHaveValue('Renamed Tester');
   await expect(page.getByLabel('Daily step goal')).toHaveValue('9000');
 });
@@ -110,9 +98,7 @@ test('a clinic can be created and a patient added', async ({ page }) => {
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create Account' }).click();
 
-  if (await page.getByText(/we sent a confirmation link/i).isVisible({ timeout: 10_000 }).catch(() => false)) {
-    test.skip(true, 'Email confirmation is on.');
-  }
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
 
   await page.goto('/clinic');
   await page.getByLabel('Clinic name').fill('Clínica Teste');
@@ -126,4 +112,14 @@ test('a clinic can be created and a patient added', async ({ page }) => {
   await page.getByRole('button', { name: 'Save patient' }).click();
 
   await expect(page.getByText('Paciente Um')).toBeVisible({ timeout: 20_000 });
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Load sample data' }).click();
+  await expect(page.getByText(/Added 30 days of health data and [1-9]\d* sample patients/)).toBeVisible();
+  const exported = await page.request.get('/api/account/export');
+  expect(exported.status()).toBe(200);
+  const dataset = await exported.json();
+  expect(dataset.health_logs).toHaveLength(30);
+  expect(dataset.measurements.length).toBeGreaterThanOrEqual(30);
+  expect(dataset.account.email).toBe(address);
 });

@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/db/server';
 import { planFor, type Plan, type PlanId } from './plans';
 import { billingConfigured } from './stripe';
 
@@ -14,25 +14,25 @@ export interface ClinicUsage {
 
 /** Current plan and usage for a clinic, used for both display and enforcement. */
 export async function getClinicUsage(clinicId: string): Promise<ClinicUsage> {
-  const supabase = createClient();
+  const db = createClient();
   const monthStart = new Date();
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
 
   const [{ data: subscription }, patients, members, reminders] = await Promise.all([
-    supabase
+    db
       .from('subscriptions')
       .select('plan, status, current_period_end, cancel_at_period_end')
       .eq('clinic_id', clinicId)
       .maybeSingle(),
-    supabase.from('patients').select('id', { count: 'exact', head: true }).eq('clinic_id', clinicId).neq('status', 'archived'),
-    supabase.from('clinic_members').select('user_id', { count: 'exact', head: true }).eq('clinic_id', clinicId),
+    db.from('patients').select('id', { count: 'exact', head: true }).eq('clinic_id', clinicId).neq('status', 'archived'),
+    db.from('clinic_members').select('user_id', { count: 'exact', head: true }).eq('clinic_id', clinicId),
     // Scoped to this clinic's appointments; without the join it would also
     // count the staff member's own personal reminders.
-    supabase
+    db
       .from('reminder_jobs')
-      .select('id, appointments!inner(clinic_id)', { count: 'exact', head: true })
-      .eq('appointments.clinic_id', clinicId)
+      .select('id', { count: 'exact', head: true })
+      .forClinicAppointments(clinicId)
       .eq('status', 'sent')
       .gte('sent_at', monthStart.toISOString()),
   ]);
@@ -81,11 +81,11 @@ export interface SeatCheck {
  * extra people would find the door shut when they accept.
  */
 export async function checkTeamSeat(clinicId: string): Promise<SeatCheck> {
-  const supabase = createClient();
+  const db = createClient();
 
   const [usage, pending] = await Promise.all([
     getClinicUsage(clinicId),
-    supabase
+    db
       .from('clinic_invitations')
       .select('id', { count: 'exact', head: true })
       .eq('clinic_id', clinicId)

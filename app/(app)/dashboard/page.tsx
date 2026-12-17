@@ -1,12 +1,12 @@
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import { getDashboardData, localDate } from '@/lib/data/health';
 import DashboardView from '@/components/dashboard/DashboardView';
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const supabase = createClient();
+  const db = createClient();
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from('profiles')
     .select('full_name, timezone')
     .eq('id', user.id)

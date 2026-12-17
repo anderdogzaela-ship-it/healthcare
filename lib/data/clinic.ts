@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
-import { createClient } from '@/lib/supabase/server';
-import type { ClinicRole, PatientStatus } from '@/lib/supabase/database.types';
+import { createClient } from '@/lib/db/server';
+import type { ClinicRole, PatientStatus } from '@/lib/db/database.types';
 
 export interface ClinicContext {
   id: string;
@@ -39,9 +39,9 @@ export interface ClinicSummary {
 
 /** Every clinic this user belongs to, oldest membership first. */
 export async function getUserClinics(userId: string): Promise<ClinicSummary[]> {
-  const supabase = createClient();
+  const db = createClient();
 
-  const { data: memberships } = await supabase
+  const { data: memberships } = await db
     .from('clinic_members')
     .select('clinic_id, role, created_at')
     .eq('user_id', userId)
@@ -49,7 +49,7 @@ export async function getUserClinics(userId: string): Promise<ClinicSummary[]> {
 
   if (!memberships || memberships.length === 0) return [];
 
-  const { data: clinics } = await supabase
+  const { data: clinics } = await db
     .from('clinics')
     .select('id, name')
     .in('id', memberships.map((membership) => membership.clinic_id));
@@ -80,8 +80,8 @@ export async function getClinicContext(userId: string): Promise<ClinicContext | 
   const preferred = cookies().get(ACTIVE_CLINIC_COOKIE)?.value;
   const chosen = memberships.find((membership) => membership.id === preferred) ?? memberships[0];
 
-  const supabase = createClient();
-  const { data: clinic } = await supabase
+  const db = createClient();
+  const { data: clinic } = await db
     .from('clinics')
     .select('id, name, timezone, plan')
     .eq('id', chosen.id)
@@ -93,9 +93,9 @@ export async function getClinicContext(userId: string): Promise<ClinicContext | 
 }
 
 export async function getPatients(clinicId: string, search?: string): Promise<PatientRow[]> {
-  const supabase = createClient();
+  const db = createClient();
 
-  let query = supabase
+  let query = db
     .from('patients')
     .select('id, full_name, phone, email, status, last_visit_at')
     .eq('clinic_id', clinicId)
@@ -104,18 +104,14 @@ export async function getPatients(clinicId: string, search?: string): Promise<Pa
     .limit(200);
 
   if (search && search.trim()) {
-    // Commas and parentheses are separators in PostgREST's `or` syntax, so a
-    // name like "Souza, Ana" would otherwise break the filter.
-    const safe = search.trim().replace(/[,()*]/g, ' ').slice(0, 80);
-    const term = `%${safe}%`;
-    query = query.or(`full_name.ilike.${term},email.ilike.${term},phone.ilike.${term}`);
+    query = query.searchPatients('%' + search.trim().slice(0, 80) + '%');
   }
 
   const { data: patients } = await query;
   if (!patients || patients.length === 0) return [];
 
   // Next appointment per patient, in one query rather than one per row.
-  const { data: appointments } = await supabase
+  const { data: appointments } = await db
     .from('appointments')
     .select('patient_id, starts_at')
     .eq('clinic_id', clinicId)
@@ -142,11 +138,11 @@ export async function getPatients(clinicId: string, search?: string): Promise<Pa
 }
 
 export async function getClinicStats(clinicId: string): Promise<ClinicStats> {
-  const supabase = createClient();
+  const db = createClient();
 
   const [{ data: patients }, { data: appointments }] = await Promise.all([
-    supabase.from('patients').select('status').eq('clinic_id', clinicId),
-    supabase
+    db.from('patients').select('status').eq('clinic_id', clinicId),
+    db
       .from('appointments')
       .select('status, starts_at')
       .eq('clinic_id', clinicId)

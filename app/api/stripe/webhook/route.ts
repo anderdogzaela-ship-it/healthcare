@@ -1,8 +1,8 @@
 import type Stripe from 'stripe';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient } from '@/lib/db/admin';
 import { stripe, billingConfigured } from '@/lib/billing/stripe';
 import { isPlanId } from '@/lib/billing/plans';
-import type { SubscriptionStatus } from '@/lib/supabase/database.types';
+import type { SubscriptionStatus } from '@/lib/db/database.types';
 
 // Signature verification needs the raw body, and the Stripe SDK needs Node.
 export const runtime = 'nodejs';

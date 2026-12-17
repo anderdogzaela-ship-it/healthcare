@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient } from '@/lib/db/admin';
 import { apiError, authenticateAndLimit } from '@/lib/api/auth';
 import { dispatchWebhook } from '@/lib/api/webhooks';
 

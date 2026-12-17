@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { CheckCircle2, XCircle } from 'lucide-react';
-import { getUser } from '@/lib/supabase/server';
+import { getUser } from '@/lib/db/server';
 import { getLocale } from '@/lib/i18n/get-locale';
 import { messages } from '@/lib/i18n/messages';
 import { acceptInvitation } from '@/app/actions/team';

@@ -795,7 +795,7 @@ const en = {
       usersDetail: 'Browser and phone, in 3 languages',
       app: 'Next.js on Vercel',
       appDetail: 'Pages, server actions, API routes',
-      db: 'Supabase',
+      db: 'Neon',
       dbDetail: 'Postgres, authentication, row-level security',
       ai: 'AI provider',
       aiDetail: 'Claude or Gemini, with tool calling',
@@ -885,7 +885,7 @@ const en = {
           id: 'processors',
           title: 'Service providers',
           paragraphs: [
-            'Supabase stores the database and handles sign-in. Vercel hosts the application. The AI provider generates the assistant’s answers. Stripe processes payments, when subscriptions are enabled. A messaging provider, connected through n8n, sends WhatsApp reminders, when a clinic enables them.',
+            'Neon stores data and Better Auth handles sign-in. Vercel hosts the application. The AI provider generates the assistant’s answers. Stripe processes payments, when subscriptions are enabled. A messaging provider, connected through n8n, sends WhatsApp reminders, when a clinic enables them.',
             'These providers may process data outside your country, under their own security and privacy commitments.',
           ],
         },

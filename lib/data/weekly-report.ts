@@ -1,10 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/lib/supabase/database.types';
+import type { DatabaseClient } from '@/lib/db/query';
 
 /**
  * The weekly report: the last seven days next to the seven before them.
  *
- * It takes the Supabase client as a parameter because it runs in two places:
+ * It takes the database client as a parameter because it runs in two places:
  * on the report page, under the user's own session, and in the Monday job,
  * which uses the admin client and therefore always filters by user id.
  */
@@ -48,31 +47,31 @@ function average(values: number[], decimals = 1): number | null {
 
 const inRange = (day: string, from: string, to: string) => day >= from && day <= to;
 
-type Client = SupabaseClient<Database>;
+type Client = DatabaseClient;
 
-export async function getWeeklyReport(supabase: Client, userId: string, today: string): Promise<WeeklyReport> {
+export async function getWeeklyReport(db: Client, userId: string, today: string): Promise<WeeklyReport> {
   const to = today;
   const from = shiftDate(today, -6);
   const previousTo = shiftDate(from, -1);
   const previousFrom = shiftDate(previousTo, -6);
 
   const [logs, sleep, activity, measurements, goals] = await Promise.all([
-    supabase.from('daily_logs').select('id, log_date').eq('user_id', userId).gte('log_date', previousFrom).lte('log_date', to),
-    supabase.from('sleep_sessions').select('recorded_on, hours, quality').eq('user_id', userId).gte('recorded_on', previousFrom).lte('recorded_on', to),
-    supabase
+    db.from('daily_logs').select('id, log_date').eq('user_id', userId).gte('log_date', previousFrom).lte('log_date', to),
+    db.from('sleep_sessions').select('recorded_on, hours, quality').eq('user_id', userId).gte('recorded_on', previousFrom).lte('recorded_on', to),
+    db
       .from('activity_sessions')
       .select('recorded_on, exercise_type, duration_min, steps')
       .eq('user_id', userId)
       .gte('recorded_on', previousFrom)
       .lte('recorded_on', to),
-    supabase
+    db
       .from('measurements')
       .select('metric, value, value_secondary, recorded_at')
       .eq('user_id', userId)
       .gte('recorded_at', `${previousFrom}T00:00:00Z`)
       .lte('recorded_at', `${to}T23:59:59Z`)
       .order('recorded_at', { ascending: true }),
-    supabase
+    db
       .from('goals')
       .select('metric, target, effective_from')
       .eq('user_id', userId)
@@ -136,7 +135,7 @@ export async function getWeeklyReport(supabase: Client, userId: string, today: s
   const weekLogIds = (logs.data ?? []).filter((log) => inRange(log.log_date, from, to)).map((log) => log.id);
   const symptomCounts = new Map<string, number>();
   if (weekLogIds.length > 0) {
-    const { data: symptomRows } = await supabase
+    const { data: symptomRows } = await db
       .from('symptom_entries')
       .select('symptom')
       .eq('user_id', userId)

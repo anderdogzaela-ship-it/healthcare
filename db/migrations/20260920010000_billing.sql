@@ -28,7 +28,7 @@ create trigger subscriptions_set_updated_at
 alter table public.subscriptions enable row level security;
 
 create policy "members read their subscription" on public.subscriptions
-  for select to authenticated
+  for select to healthai_request
   using (public.is_clinic_member(clinic_id));
 
-grant select on public.subscriptions to authenticated;
+grant select on public.subscriptions to healthai_request;

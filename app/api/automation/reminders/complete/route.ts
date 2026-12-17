@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient } from '@/lib/db/admin';
 import { isAuthorizedAutomation, unauthorized } from '@/lib/automation/auth';
 
 const bodySchema = z.object({

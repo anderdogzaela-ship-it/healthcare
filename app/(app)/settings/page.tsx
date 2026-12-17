@@ -1,14 +1,14 @@
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import SettingsForm, { type SettingsFormData } from '@/components/settings/SettingsForm';
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const supabase = createClient();
+  const db = createClient();
 
   const [{ data: profile }, { data: settings }, { data: goals }] = await Promise.all([
-    supabase.from('profiles').select('full_name, phone, date_of_birth, unit_system, timezone, plan, created_at').eq('id', user.id).single(),
-    supabase.from('user_settings').select('*').eq('user_id', user.id).single(),
-    supabase.from('goals').select('metric, target, effective_from').eq('user_id', user.id).order('effective_from', { ascending: false }),
+    db.from('profiles').select('full_name, phone, date_of_birth, unit_system, timezone, plan, created_at').eq('id', user.id).single(),
+    db.from('user_settings').select('*').eq('user_id', user.id).single(),
+    db.from('goals').select('metric, target, effective_from').eq('user_id', user.id).order('effective_from', { ascending: false }),
   ]);
 
   const latestGoal = (metric: string, fallback: number) =>

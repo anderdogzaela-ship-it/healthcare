@@ -1,4 +1,4 @@
-import { createClient, getUser } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/db/server';
 
 export const runtime = 'nodejs';
 
@@ -14,29 +14,29 @@ export async function GET() {
   const user = await getUser();
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 });
 
-  const supabase = createClient();
+  const db = createClient();
 
   const [
     profile, settings, consents, goals, dailyLogs, measurements,
     sleep, activity, symptoms, appointments, conversations, chatMessages,
   ] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-    supabase.from('user_settings').select('*').eq('user_id', user.id).maybeSingle(),
-    supabase.from('consents').select('*').eq('user_id', user.id),
-    supabase.from('goals').select('*').eq('user_id', user.id),
-    supabase.from('daily_logs').select('*').eq('user_id', user.id),
-    supabase.from('measurements').select('*').eq('user_id', user.id),
-    supabase.from('sleep_sessions').select('*').eq('user_id', user.id),
-    supabase.from('activity_sessions').select('*').eq('user_id', user.id),
-    supabase.from('symptom_entries').select('*').eq('user_id', user.id),
-    supabase.from('appointments').select('*').eq('user_id', user.id),
-    supabase.from('conversations').select('*').eq('user_id', user.id),
-    supabase.from('messages').select('*').eq('user_id', user.id),
+    db.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+    db.from('user_settings').select('*').eq('user_id', user.id).maybeSingle(),
+    db.from('consents').select('*').eq('user_id', user.id),
+    db.from('goals').select('*').eq('user_id', user.id),
+    db.from('daily_logs').select('*').eq('user_id', user.id),
+    db.from('measurements').select('*').eq('user_id', user.id),
+    db.from('sleep_sessions').select('*').eq('user_id', user.id),
+    db.from('activity_sessions').select('*').eq('user_id', user.id),
+    db.from('symptom_entries').select('*').eq('user_id', user.id),
+    db.from('appointments').select('*').eq('user_id', user.id),
+    db.from('conversations').select('*').eq('user_id', user.id),
+    db.from('messages').select('*').eq('user_id', user.id),
   ]);
 
   const payload = {
     exported_at: new Date().toISOString(),
-    account: { id: user.id, email: user.email, created_at: user.created_at },
+    account: { id: user.id, email: user.email, created_at: user.createdAt },
     profile: profile.data,
     settings: settings.data,
     consents: consents.data ?? [],

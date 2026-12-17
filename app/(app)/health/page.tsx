@@ -125,8 +125,9 @@ export default function HealthPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.heartRate}</label>
+                  <label htmlFor="health-heartRate" className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.heartRate}</label>
                   <input
+                    id="health-heartRate"
                     type="number"
                     value={vitals.heartRate}
                     onChange={(e) => setVitals({ ...vitals, heartRate: e.target.value })}
@@ -135,8 +136,9 @@ export default function HealthPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.systolic}</label>
+                  <label htmlFor="health-systolic" className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.systolic}</label>
                   <input
+                    id="health-systolic"
                     type="number"
                     value={vitals.systolic}
                     onChange={(e) => setVitals({ ...vitals, systolic: e.target.value })}
@@ -145,8 +147,9 @@ export default function HealthPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.diastolic}</label>
+                  <label htmlFor="health-diastolic" className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.diastolic}</label>
                   <input
+                    id="health-diastolic"
                     type="number"
                     value={vitals.diastolic}
                     onChange={(e) => setVitals({ ...vitals, diastolic: e.target.value })}
@@ -155,8 +158,9 @@ export default function HealthPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.weight}</label>
+                  <label htmlFor="health-weight" className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.weight}</label>
                   <input
+                    id="health-weight"
                     type="number"
                     value={vitals.weight}
                     onChange={(e) => setVitals({ ...vitals, weight: e.target.value })}
@@ -177,8 +181,9 @@ export default function HealthPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.steps}</label>
+                  <label htmlFor="health-steps" className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.steps}</label>
                   <input
+                    id="health-steps"
                     type="number"
                     value={activityData.steps}
                     onChange={(e) => setActivityData({ ...activityData, steps: e.target.value })}
@@ -187,8 +192,9 @@ export default function HealthPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.exerciseType}</label>
+                  <label htmlFor="health-exerciseType" className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.exerciseType}</label>
                   <select
+                    id="health-exerciseType"
                     value={activityData.exerciseType}
                     onChange={(e) => setActivityData({ ...activityData, exerciseType: e.target.value as ExerciseKey })}
                     className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm text-gray-900 bg-white transition-all"
@@ -199,8 +205,9 @@ export default function HealthPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.duration}</label>
+                  <label htmlFor="health-duration" className="block text-xs font-semibold text-gray-600 mb-1.5">{m.health.duration}</label>
                   <input
+                    id="health-duration"
                     type="number"
                     value={activityData.duration}
                     onChange={(e) => setActivityData({ ...activityData, duration: e.target.value })}

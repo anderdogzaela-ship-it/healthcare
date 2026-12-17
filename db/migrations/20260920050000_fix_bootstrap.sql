@@ -5,18 +5,18 @@
 insert into public.profiles (id, full_name, locale)
 select
   u.id,
-  coalesce(u.raw_user_meta_data ->> 'full_name', ''),
-  coalesce((u.raw_user_meta_data ->> 'locale')::public.app_locale, 'en')
-from auth.users u
+  coalesce(u.name, ''),
+  coalesce((u.locale)::public.app_locale, 'en')
+from public."user" u
 on conflict (id) do nothing;
 
 insert into public.user_settings (user_id)
-select id from auth.users
+select id from public."user"
 on conflict (user_id) do nothing;
 
 insert into public.goals (user_id, metric, target)
 select u.id, defaults.metric, defaults.target
-from auth.users u
+from public."user" u
 cross join (
   values
     ('steps'::public.goal_metric, 7500),
@@ -57,8 +57,8 @@ create trigger on_clinic_created
 -- row exists.
 drop policy if exists "members read their clinic" on public.clinics;
 create policy "members read their clinic" on public.clinics
-  for select to authenticated
-  using (public.is_clinic_member(id) or created_by = auth.uid());
+  for select to healthai_request
+  using (public.is_clinic_member(id) or created_by = public.request_user_id());
 
 -- 3. Saving settings used UPDATE, which silently changes nothing when the row
 --    is missing. The application now upserts; these unique constraints are

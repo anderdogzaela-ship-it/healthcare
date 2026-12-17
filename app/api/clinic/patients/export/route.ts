@@ -1,8 +1,8 @@
-import { createClient, getUser } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/db/server';
 import { getClinicContext } from '@/lib/data/clinic';
 import { getLocale } from '@/lib/i18n/get-locale';
 import { messages } from '@/lib/i18n/messages';
-import { logDbError } from '@/lib/supabase/log';
+import { logDbError } from '@/lib/db/log';
 
 export const runtime = 'nodejs';
 

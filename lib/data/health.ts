@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/db/server';
 
 export interface Trend {
   value: number;
@@ -58,8 +58,8 @@ function pctChange(current: number, previous: number): number | null {
 }
 
 async function stepsGoalFor(userId: string, today: string): Promise<number> {
-  const supabase = createClient();
-  const { data } = await supabase
+  const db = createClient();
+  const { data } = await db
     .from('goals')
     .select('target, effective_from')
     .eq('user_id', userId)
@@ -72,24 +72,24 @@ async function stepsGoalFor(userId: string, today: string): Promise<number> {
 }
 
 export async function getDashboardData(userId: string, today: string): Promise<DashboardData> {
-  const supabase = createClient();
+  const db = createClient();
   const weekStart = shiftDate(today, -6);
   const monthStart = shiftDate(today, -30);
 
   const [measurementsResult, sleepResult, activityResult, stepsGoal] = await Promise.all([
-    supabase
+    db
       .from('measurements')
       .select('metric, value, value_secondary, recorded_at')
       .eq('user_id', userId)
       .gte('recorded_at', `${monthStart}T00:00:00Z`)
       .order('recorded_at', { ascending: false }),
-    supabase
+    db
       .from('sleep_sessions')
       .select('recorded_on, hours')
       .eq('user_id', userId)
       .gte('recorded_on', monthStart)
       .order('recorded_on', { ascending: false }),
-    supabase
+    db
       .from('activity_sessions')
       .select('recorded_on, steps')
       .eq('user_id', userId)
@@ -145,11 +145,11 @@ export async function getDashboardData(userId: string, today: string): Promise<D
 }
 
 export async function getActivityData(userId: string, today: string): Promise<ActivityData> {
-  const supabase = createClient();
+  const db = createClient();
   const twoWeeksStart = shiftDate(today, -13);
 
   const [sessionsResult, stepsGoal] = await Promise.all([
-    supabase
+    db
       .from('activity_sessions')
       .select('id, recorded_on, exercise_type, duration_min, steps, calories_kcal, distance_m')
       .eq('user_id', userId)
