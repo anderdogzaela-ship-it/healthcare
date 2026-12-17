@@ -3,9 +3,10 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from './auth';
 import { DatabaseClient } from './query';
+import { databaseUrl } from './pool';
 
 export const getUser = cache(async () => {
-  if (!process.env.DATABASE_URL) return null;
+  if (!databaseUrl()) return null;
   const session = await auth().api.getSession({ headers: headers() });
   return session?.user ?? null;
 });

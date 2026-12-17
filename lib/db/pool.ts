@@ -4,8 +4,16 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 
 const runtime = globalThis as typeof globalThis & { healthPool?: Pool };
 
+export function databaseUrl() {
+  // The original Vercel integration uses a custom prefix. Keep previews
+  // isolated unless they explicitly supply their own DATABASE_URL.
+  return process.env.DATABASE_URL || (process.env.VERCEL_ENV === 'production'
+    ? process.env.POSTGRES_URL_NON_POOLING_DATABASE_URL
+    : undefined);
+}
+
 export function pool() {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = databaseUrl();
   if (!connectionString) throw Error('DATABASE_URL is missing');
   return runtime.healthPool ??= new Pool({
     connectionString, max: 5, connectionTimeoutMillis: 10000,
