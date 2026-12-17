@@ -54,6 +54,10 @@ test('sign up, log health data, and see it on the dashboard', async ({ page }) =
   await expect(page.getByText(/waiting for its first entry/i)).toHaveCount(0);
   await expect(page.getByText(/^68 bpm$/)).toBeVisible();
   await expect(page.getByText('118/76')).toBeVisible();
+
+  await page.goto('/report');
+  await expect(page.getByText(/Verify your email in Settings/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send to my email' })).toHaveCount(0);
 });
 
 test('settings persist across sign-out and password sign-in', async ({ page }) => {
@@ -70,6 +74,7 @@ test('settings persist across sign-out and password sign-in', async ({ page }) =
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
 
   await page.goto('/settings');
+  await expect(page.getByRole('button', { name: 'Verify email' })).toBeVisible();
   await page.getByLabel('Full Name').fill('Renamed Tester');
   await page.getByLabel('WhatsApp number').fill('+55 11 ' + Date.now().toString().slice(-9));
   await page.getByLabel('Daily step goal').fill('9000');

@@ -16,7 +16,7 @@ const sectionStyle = {
   vitals: { icon: HeartPulse, tone: 'bg-rose-50 text-rose-500' },
 } as const;
 
-export default function ReportView({ report, canEmail }: { report: WeeklyReport; canEmail: boolean }) {
+export default function ReportView({ report, canEmail, emailVerified }: { report: WeeklyReport; canEmail: boolean; emailVerified: boolean }) {
   const { m, fmt, locale } = useI18n();
   const r = m.report;
   const view = presentReport(report, m, locale);
@@ -142,7 +142,7 @@ export default function ReportView({ report, canEmail }: { report: WeeklyReport;
         <Info className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
         <p className="text-xs text-gray-400">
           {r.disclaimer}
-          {!canEmail && report.hasData ? ` ${r.notConfigured}` : ''}
+          {!canEmail && report.hasData ? ` ${emailVerified ? r.notConfigured : m.auth.verifyHint}` : ''}
         </p>
       </div>
     </main>

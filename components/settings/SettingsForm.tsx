@@ -9,6 +9,7 @@ import { useI18n } from '@/lib/i18n/I18nProvider';
 import { locales, localeNames, type Locale } from '@/lib/i18n/config';
 import { updateSettings } from '@/app/actions/settings';
 import { deleteAccount } from '@/app/actions/account';
+import { verifyMyEmail, type AuthMessageKey } from '@/app/actions/auth';
 import SampleDataCard from '@/components/settings/SampleDataCard';
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: () => void; label: string }) {
@@ -38,6 +39,7 @@ const devices = [
 export interface SettingsFormData {
   fullName: string;
   email: string;
+  emailVerified: boolean;
   phone: string;
   dateOfBirth: string;
   unitSystem: 'metric' | 'imperial';
@@ -65,6 +67,8 @@ export default function SettingsForm({ initial }: { initial: SettingsFormData })
   const [saved, setSaved] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [verifying, startVerification] = useTransition();
+  const [verificationMessage, setVerificationMessage] = useState<AuthMessageKey | null>(null);
   const [confirmEmail, setConfirmEmail] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, startDeleting] = useTransition();
@@ -190,6 +194,16 @@ export default function SettingsForm({ initial }: { initial: SettingsFormData })
               <label htmlFor="email" className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">{m.settings.email}</label>
               {/* Changing the sign-in email needs its own verification flow. */}
               <input id="email" type="email" value={initial.email} readOnly className={`${inputClass} bg-gray-50 text-gray-500`} />
+              {!initial.emailVerified && (
+                <div className="mt-2 text-xs text-gray-600">
+                  <p>{m.auth.verifyHint}</p>
+                  <button type="button" disabled={verifying} className="mt-1 font-semibold text-emerald-700 hover:underline"
+                    onClick={() => startVerification(async () => setVerificationMessage(await verifyMyEmail()))}>
+                    {m.auth.verifyEmail}
+                  </button>
+                  {verificationMessage && <p role="status">{m.auth[verificationMessage]}</p>}
+                </div>
+              )}
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="phone" className="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">{m.settings.phone}</label>

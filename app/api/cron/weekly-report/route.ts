@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 
   for (const { user_id: userId } of subscribers ?? []) {
     const [{ rows: accounts }, { data: profile }] = await Promise.all([
-      pool().query<{email: string}>('select email from public."user" where id = $1', [userId]),
+      pool().query<{email: string}>('select email from public."user" where id = $1 and "emailVerified"', [userId]),
       admin.from('profiles').select('full_name, timezone, locale').eq('id', userId).maybeSingle(),
     ]);
 

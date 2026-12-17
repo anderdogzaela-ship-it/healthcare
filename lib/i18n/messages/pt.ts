@@ -114,6 +114,7 @@ const pt: Messages = {
       expired: 'Este convite expirou. Peça um novo.',
       invalid: 'Este link de convite não é válido.',
       wrongAccount: 'Este convite foi enviado para outro e-mail. Entre com essa conta e abra o link novamente.',
+      unverified: 'Verifique seu e-mail em Configurações e abra este convite novamente.',
       open: 'Abrir a clínica',
     },
   },
@@ -239,6 +240,8 @@ const pt: Messages = {
     consentLabel: 'Concordo com os {terms} e com a {privacy}, incluindo o tratamento dos meus dados de saúde.',
     passwordUpdated: 'Sua senha foi alterada.',
     resendConfirmation: 'Reenviar o e-mail de confirmação',
+    verifyEmail: 'Verificar e-mail',
+    verifyHint: 'Verifique seu e-mail em Configurações para receber relatórios por e-mail ou aceitar convites de clínicas.',
     confirmationResent: 'Se este endereço estiver aguardando confirmação, um novo link está a caminho.',
   },
   resetPassword: {

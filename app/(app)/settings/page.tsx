@@ -17,6 +17,7 @@ export default async function SettingsPage() {
   const initial: SettingsFormData = {
     fullName: profile?.full_name ?? '',
     email: user.email ?? '',
+    emailVerified: user.emailVerified,
     phone: profile?.phone ?? '',
     dateOfBirth: profile?.date_of_birth ?? '',
     unitSystem: profile?.unit_system ?? 'metric',

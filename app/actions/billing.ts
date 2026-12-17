@@ -58,7 +58,7 @@ export async function startCheckout(formData: FormData): Promise<BillingResult> 
   if (!priceId) return { status: 'error', reason: 'not_configured' };
 
   try {
-    const customerId = await customerFor(clinic.id, clinic.name, user.email ?? undefined);
+    const customerId = await customerFor(clinic.id, clinic.name, user.emailVerified ? user.email : undefined);
 
     const session = await stripe().checkout.sessions.create({
       mode: 'subscription',
@@ -90,7 +90,7 @@ export async function openBillingPortal(): Promise<BillingResult> {
   if (!clinic || clinic.role !== 'owner') return { status: 'error', reason: 'forbidden' };
 
   try {
-    const customerId = await customerFor(clinic.id, clinic.name, user.email ?? undefined);
+    const customerId = await customerFor(clinic.id, clinic.name, user.emailVerified ? user.email : undefined);
     const session = await stripe().billingPortal.sessions.create({
       customer: customerId,
       return_url: `${siteUrl()}/clinic/billing`,

@@ -11,5 +11,5 @@ export default async function ReportPage() {
   const { data: profile } = await db.from('profiles').select('timezone').eq('id', user.id).single();
   const report = await getWeeklyReport(db, user.id, localDate(profile?.timezone ?? 'UTC'));
 
-  return <ReportView report={report} canEmail={emailConfigured() && Boolean(user.email)} />;
+  return <ReportView report={report} emailVerified={user.emailVerified} canEmail={emailConfigured() && user.emailVerified} />;
 }

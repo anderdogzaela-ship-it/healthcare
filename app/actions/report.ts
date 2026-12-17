@@ -16,7 +16,7 @@ export type SendReportResult =
 export async function sendMyWeeklyReport(): Promise<SendReportResult> {
   const user = await requireUser();
   if (!emailConfigured()) return { status: 'error', reason: 'not_configured' };
-  if (!user.email) return { status: 'error', reason: 'no_email' };
+  if (!user.email || !user.emailVerified) return { status: 'error', reason: 'no_email' };
 
   const db = createClient();
   const { data: profile } = await db

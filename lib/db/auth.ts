@@ -14,8 +14,9 @@ async function sendLink(to: string, subject: string, url: string) {
 function configure() {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret || secret.length < 32) throw Error('Set a strong BETTER_AUTH_SECRET of at least 32 characters');
-  const verify = process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== 'false' ||
-    !['localhost', '127.0.0.1', '[::1]'].includes(new URL(siteUrl()).hostname) || !!process.env.VERCEL;
+  // Only an explicit opt-out enables instant access. Email ownership is
+  // still checked separately for invitations and emailed health reports.
+  const verify = process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== 'false';
   return betterAuth({
     baseURL: siteUrl(), secret, database: pool(),
     advanced: { database: { generateId: 'uuid' } },
@@ -24,7 +25,7 @@ function configure() {
       consentVersion: { type: 'string', required: true },
     } },
     emailAndPassword: {
-      enabled: true, requireEmailVerification: verify,
+      enabled: true, requireEmailVerification: verify, autoSignIn: !verify,
       maxPasswordLength: 200, revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({user, url}) => sendLink(user.email, 'Reset your HealthAI password', url),
     },

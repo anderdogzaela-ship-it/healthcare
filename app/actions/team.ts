@@ -15,7 +15,7 @@ export type TeamResult =
   | { status: 'invited'; link: string }
   | { status: 'error'; reason: 'forbidden' | 'invalid' | 'failed' | 'limit' | 'limitFree' | 'alreadyMember' };
 
-export type AcceptResult = 'accepted' | 'already' | 'expired' | 'invalid' | 'wrongAccount';
+export type AcceptResult = 'accepted' | 'already' | 'expired' | 'invalid' | 'wrongAccount' | 'unverified';
 
 /** What happened, and which clinic to open next when it worked. */
 export interface AcceptOutcome {
@@ -142,6 +142,7 @@ export async function acceptInvitation(token: string): Promise<AcceptOutcome> {
   if ((user.email ?? '').toLowerCase() !== invitation.email.toLowerCase()) {
     return { result: 'wrongAccount', clinicId: null };
   }
+  if (!user.emailVerified) return { result: 'unverified', clinicId: null };
 
   const { error } = await admin
     .from('clinic_members')

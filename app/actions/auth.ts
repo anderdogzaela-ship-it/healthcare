@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { createHash } from 'node:crypto';
 import { pool } from '@/lib/db/pool';
 import { auth } from '@/lib/db/auth';
+import { requireUser } from '@/lib/db/server';
 import { headers } from 'next/headers';
 import { siteUrl } from '@/lib/db/env';
 import { emailSchema, newPasswordSchema, signInSchema, signUpSchema } from '@/lib/validation';
@@ -43,6 +44,20 @@ function authFailure(error: unknown): AuthResult {
     case 'USER_ALREADY_EXISTS':
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL': return {status:'error', messageKey:'emailInUse'};
     default: return {status:'error', messageKey:'generic'};
+  }
+}
+
+export async function verifyMyEmail(): Promise<AuthMessageKey> {
+  const user = await requireUser();
+  if (user.emailVerified) return 'generic';
+  if (!await allowAttempt('verify', user.email, 2)) return 'rateLimited';
+  try {
+    await auth().api.sendVerificationEmail({
+      headers: headers(), body: { email: user.email, callbackURL: '/settings' },
+    });
+    return 'confirmationResent';
+  } catch {
+    return 'generic';
   }
 }
 

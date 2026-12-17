@@ -15,9 +15,11 @@ queries and PostgreSQL row-level security. No browser database keys are needed.
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    Set `NEXT_PUBLIC_SITE_URL` to the exact origin, initially http://localhost:3000.
 4. Configure `RESEND_API_KEY` and `EMAIL_FROM` with a verified sender for
-   verification links and password resets. Isolated local demos without email
-   can set `AUTH_REQUIRE_EMAIL_VERIFICATION=false`. Never disable verification
-   for public or shared databases. Vercel always requires verification.
+   verification links and password resets. Set `AUTH_REQUIRE_EMAIL_VERIFICATION=false`
+   for instant registration in a demo with fictional data, including on Vercel.
+   Otherwise verification is required by default. In instant mode a user can
+   verify later from Settings. Emailed reports and clinic invitation acceptance
+   require a verified address in either mode.
 5. Run `npm run db:check`, then `npm run db:push`. The latter runs SQL in one
    transaction, recording checksums in healthai_migrations. Reruns skip applied
    files. Add new migrations instead of changing applied SQL.

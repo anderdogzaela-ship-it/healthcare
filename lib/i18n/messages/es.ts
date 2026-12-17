@@ -114,6 +114,7 @@ const es: Messages = {
       expired: 'Esta invitación venció. Pide una nueva.',
       invalid: 'Este enlace de invitación no es válido.',
       wrongAccount: 'Esta invitación se envió a otro correo. Inicia sesión con esa cuenta y abre el enlace de nuevo.',
+      unverified: 'Verifica tu correo en Configuración y vuelve a abrir esta invitación.',
       open: 'Abrir la clínica',
     },
   },
@@ -239,6 +240,8 @@ const es: Messages = {
     consentLabel: 'Acepto los {terms} y la {privacy}, incluido el tratamiento de mis datos de salud.',
     passwordUpdated: 'Tu contraseña fue cambiada.',
     resendConfirmation: 'Enviar de nuevo el correo de confirmación',
+    verifyEmail: 'Verificar correo',
+    verifyHint: 'Verifica tu correo en Configuración para recibir informes por correo o aceptar invitaciones de clínicas.',
     confirmationResent: 'Si esta dirección está pendiente de confirmación, ya va en camino un nuevo enlace.',
   },
   resetPassword: {

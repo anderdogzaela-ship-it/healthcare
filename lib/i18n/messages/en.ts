@@ -113,6 +113,7 @@ const en = {
       expired: 'This invitation has expired. Ask for a new one.',
       invalid: 'This invitation link is not valid.',
       wrongAccount: 'This invitation was sent to a different email address. Sign in with that account and open the link again.',
+      unverified: 'Verify your email in Settings, then open this invitation again.',
       open: 'Open the clinic',
     },
   },
@@ -238,6 +239,8 @@ const en = {
     consentLabel: 'I agree to the {terms} and the {privacy}, including the processing of my health data.',
     passwordUpdated: 'Your password has been changed.',
     resendConfirmation: 'Send the confirmation email again',
+    verifyEmail: 'Verify email',
+    verifyHint: 'Verify your email in Settings to receive reports by email or accept clinic invitations.',
     confirmationResent: 'If this address is waiting for confirmation, a new link is on its way.',
   },
   resetPassword: {
