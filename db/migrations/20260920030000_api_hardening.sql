@@ -42,7 +42,7 @@ begin
 end;
 $$;
 
-revoke execute on function public.consume_rate_limit(uuid, integer, integer) from public, anon, authenticated;
+revoke execute on function public.consume_rate_limit(uuid, integer, integer) from public, healthai_request;
 
 alter table public.api_rate_limits enable row level security;
 -- No policy: only the service role touches this table.

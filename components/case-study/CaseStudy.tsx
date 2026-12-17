@@ -48,7 +48,7 @@ const process: { key: 'steps' | 'tests' | 'docs' | 'deploy'; icon: LucideIcon }[
 ];
 
 const stack = [
-  'Next.js 14', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'PostgreSQL', 'Row-level security',
+  'Next.js 14', 'React', 'TypeScript', 'Tailwind CSS', 'Neon', 'PostgreSQL', 'Row-level security',
   'Claude API', 'Gemini API', 'Stripe', 'n8n', 'WhatsApp', 'REST + OpenAPI', 'Webhooks (HMAC)',
   'Zod', 'Playwright', 'Vercel',
 ];

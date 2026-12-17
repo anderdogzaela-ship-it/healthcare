@@ -3,9 +3,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { createClient, requireUser } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { siteUrl } from '@/lib/supabase/env';
+import { createClient, requireUser } from '@/lib/db/server';
+import { createAdminClient } from '@/lib/db/admin';
+import { siteUrl } from '@/lib/db/env';
 import { getClinicContext } from '@/lib/data/clinic';
 import { checkTeamSeat } from '@/lib/billing/limits';
 
@@ -57,9 +57,9 @@ export async function inviteStaff(formData: FormData): Promise<TeamResult> {
   }
 
   const token = randomBytes(24).toString('base64url');
-  const supabase = createClient();
+  const db = createClient();
 
-  const { error } = await supabase.from('clinic_invitations').insert({
+  const { error } = await db.from('clinic_invitations').insert({
     clinic_id: context.clinic.id,
     email: parsed.data.email.toLowerCase(),
     role: parsed.data.role,
@@ -80,8 +80,8 @@ export async function revokeInvitation(formData: FormData): Promise<TeamResult> 
   const id = formData.get('id');
   if (typeof id !== 'string') return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { error } = await supabase
+  const db = createClient();
+  const { error } = await db
     .from('clinic_invitations')
     .update({ revoked_at: new Date().toISOString() })
     .eq('id', id)
@@ -102,8 +102,8 @@ export async function removeMember(formData: FormData): Promise<TeamResult> {
   // Removing yourself would leave the clinic without an owner.
   if (userId === context.user.id) return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { error } = await supabase
+  const db = createClient();
+  const { error } = await db
     .from('clinic_members')
     .delete()
     .eq('clinic_id', context.clinic.id)

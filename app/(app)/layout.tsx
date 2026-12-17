@@ -1,12 +1,12 @@
 import AppShell from '@/components/AppShell';
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // The real check. Middleware only does the convenience redirect.
   const user = await requireUser();
 
-  const supabase = createClient();
-  const { data: profile } = await supabase
+  const db = createClient();
+  const { data: profile } = await db
     .from('profiles')
     .select('full_name, plan')
     .eq('id', user.id)

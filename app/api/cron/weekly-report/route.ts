@@ -1,10 +1,11 @@
-import { createAdminClient } from '@/lib/supabase/admin';
+import { pool } from '@/lib/db/pool';
+import { createAdminClient } from '@/lib/db/admin';
 import { isAuthorizedAutomation } from '@/lib/automation/auth';
 import { localDate } from '@/lib/data/health';
 import { getWeeklyReport } from '@/lib/data/weekly-report';
 import { emailConfigured, sendEmail } from '@/lib/email/send';
 import { weeklyReportEmail } from '@/lib/email/weekly-report';
-import { siteUrl } from '@/lib/supabase/env';
+import { siteUrl } from '@/lib/db/env';
 import { isLocale } from '@/lib/i18n/config';
 
 export const runtime = 'nodejs';
@@ -48,12 +49,12 @@ export async function GET(request: Request) {
   const summary = { sent: 0, skippedNoData: 0, skippedNoEmail: 0, failed: 0 };
 
   for (const { user_id: userId } of subscribers ?? []) {
-    const [{ data: account }, { data: profile }] = await Promise.all([
-      admin.auth.admin.getUserById(userId),
+    const [{ rows: accounts }, { data: profile }] = await Promise.all([
+      pool().query<{email: string}>('select email from public."user" where id = $1', [userId]),
       admin.from('profiles').select('full_name, timezone, locale').eq('id', userId).maybeSingle(),
     ]);
 
-    const email = account?.user?.email;
+    const email = accounts[0]?.email;
     if (!email) {
       summary.skippedNoEmail += 1;
       continue;

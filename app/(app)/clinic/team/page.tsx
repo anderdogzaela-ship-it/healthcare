@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, requireUser } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient, requireUser } from '@/lib/db/server';
+import { createAdminClient } from '@/lib/db/admin';
 import { getClinicContext } from '@/lib/data/clinic';
 import TeamView, { type InvitationRow, type MemberRow } from '@/components/clinic/TeamView';
 
@@ -9,11 +9,11 @@ export default async function TeamPage() {
   const clinic = await getClinicContext(user.id);
   if (!clinic) redirect('/clinic');
 
-  const supabase = createClient();
+  const db = createClient();
 
   const [{ data: memberRows }, { data: invitationRows }] = await Promise.all([
-    supabase.from('clinic_members').select('user_id, role').eq('clinic_id', clinic.id),
-    supabase
+    db.from('clinic_members').select('user_id, role').eq('clinic_id', clinic.id),
+    db
       .from('clinic_invitations')
       .select('id, email, role, expires_at')
       .eq('clinic_id', clinic.id)

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type Anthropic from '@anthropic-ai/sdk';
-import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/db/server';
 
 /**
  * Read-only tools the assistant can call. Every query is scoped to the
@@ -96,11 +96,11 @@ export async function runTool(name: string, rawInput: unknown, userId: string): 
     return JSON.stringify({ error: 'INVALID_INPUT', detail: parsed.error.issues[0]?.message });
   }
 
-  const supabase = createClient();
+  const db = createClient();
 
   if (name === 'get_measurements') {
     const { metric, from, to } = parsed.data as z.infer<typeof measurementsInput>;
-    const { data } = await supabase
+    const { data } = await db
       .from('measurements')
       .select('metric, value, value_secondary, unit, recorded_at')
       .eq('user_id', userId)
@@ -115,7 +115,7 @@ export async function runTool(name: string, rawInput: unknown, userId: string): 
 
   if (name === 'get_sleep') {
     const { from, to } = parsed.data as z.infer<typeof dateRange>;
-    const { data } = await supabase
+    const { data } = await db
       .from('sleep_sessions')
       .select('recorded_on, hours, quality')
       .eq('user_id', userId)
@@ -129,7 +129,7 @@ export async function runTool(name: string, rawInput: unknown, userId: string): 
 
   if (name === 'get_activity') {
     const { from, to } = parsed.data as z.infer<typeof dateRange>;
-    const { data } = await supabase
+    const { data } = await db
       .from('activity_sessions')
       .select('recorded_on, exercise_type, duration_min, steps, calories_kcal, distance_m')
       .eq('user_id', userId)
@@ -142,7 +142,7 @@ export async function runTool(name: string, rawInput: unknown, userId: string): 
   }
 
   // get_goals
-  const { data } = await supabase
+  const { data } = await db
     .from('goals')
     .select('metric, target, effective_from')
     .eq('user_id', userId)

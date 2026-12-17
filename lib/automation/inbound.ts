@@ -1,5 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/lib/supabase/database.types';
+import type { DatabaseClient } from '@/lib/db/query';
 import { detectIntent, REPLIES, type Intent } from '@/lib/automation/templates';
 import { dispatchWebhook } from '@/lib/api/webhooks';
 import { isLocale } from '@/lib/i18n/config';
@@ -27,7 +26,7 @@ export interface ReplyOutcome {
  * before calling it.
  */
 export async function handleReply(
-  admin: SupabaseClient<Database>,
+  admin: DatabaseClient,
   sender: ReplySender,
   text: string,
   meta: { providerMessageId?: string | null; simulated?: boolean } = {}

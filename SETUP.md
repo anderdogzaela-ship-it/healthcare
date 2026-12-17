@@ -1,134 +1,55 @@
-# HealthAI — setup guide
+# HealthAI setup
 
-A Next.js 14 (App Router) health platform with Supabase for authentication and
-data, Tailwind for styling, and English, Spanish and Portuguese built in.
+Use Node.js 22.9+ and an **empty, dedicated PostgreSQL database** on Neon or locally.
+The app uses Better Auth for email/password sessions, Drizzle SQL for application
+queries and PostgreSQL row-level security. No browser database keys are needed.
 
-## Requirements
+## Start locally
 
-- Node.js 20 or newer
-- A Supabase project (free tier is enough)
-- Optional: the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
-  to apply migrations from the command line
+1. Run `npm ci`. Copy `.env.example` to `.env.local`.
+2. From Neon's Connect dialog, copy the pooled URL to `DATABASE_URL` and the
+   direct connection string to `DIRECT_DATABASE_URL`. Keep TLS settings intact.
+   For local PostgreSQL, a single direct `DATABASE_URL` works. Use the same
+   database owner for both connections. Setup needs permission to create a role.
+3. Generate a unique `BETTER_AUTH_SECRET` with
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+   Set `NEXT_PUBLIC_SITE_URL` to the exact origin, initially http://localhost:3000.
+4. Configure `RESEND_API_KEY` and `EMAIL_FROM` with a verified sender for
+   verification links and password resets. Isolated local demos without email
+   can set `AUTH_REQUIRE_EMAIL_VERIFICATION=false`. Never disable verification
+   for public or shared databases. Vercel always requires verification.
+5. Run `npm run db:check`, then `npm run db:push`. The latter runs SQL in one
+   transaction, recording checksums in healthai_migrations. Reruns skip applied
+   files. Add new migrations instead of changing applied SQL.
+6. Run `npm run dev`, sign up, then load fictional sample data in Settings.
 
-## 1. Install
+## Deployment and existing accounts
 
-```bash
-npm install
-cp .env.example .env.local
-```
+Create a fresh Neon project for each environment. Use the migration command once
+per database before deploying. Set the runtime variables above in Vercel with
+the deployed origin. Keep the migration URL local or in CI. The database owner
+connection also powers authorized jobs and API endpoints. User queries switch
+to the restricted healthai_request role and set the verified ID inside each
+transaction. Do not grant the role access to auth tables.
 
-## 2. Create the Supabase project
+This initializes a fresh demo. It does not import historical data, passwords,
+or sessions. Keep the original deployment and database available until cutover
+is verified. If retaining existing accounts, plan a separate offline import with
+stable user IDs, reconcile trigger-created profiles, settings and goals, verify
+row counts and clinic memberships, and require password resets. Never import
+old sessions. Rotate API and automation secrets when switching environments.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. In **Project Settings → API**, copy the **Project URL** and the **anon public**
-   key into `.env.local`:
+## Checks
 
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=https://<your-ref>.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
-   NEXT_PUBLIC_SITE_URL=http://localhost:3000
-   ANTHROPIC_API_KEY=sk-ant-...   # or the Bedrock variables, see "The AI assistant"
-   SUPABASE_SERVICE_ROLE_KEY=<service role key>
-   AUTOMATION_API_KEY=<random 32+ character secret>
-   ```
-
-   The last two are only needed for the appointment automations. The service
-   role key bypasses row level security and is used exclusively by the
-   `/api/automation` routes; `AUTOMATION_API_KEY` is the shared secret the
-   scheduler must send. See [automations/README.md](automations/README.md).
-
-   `ANTHROPIC_API_KEY` (from [console.anthropic.com](https://console.anthropic.com))
-   powers the AI assistant and is read only on the server. It must never be
-   given a `NEXT_PUBLIC_` prefix, which would ship it to the browser.
-
-   The anon key is safe in the browser: every table is protected by row level
-   security, so it only ever returns the signed-in user's own rows. Never put
-   the `service_role` key in this file.
-
-## 3. Create the database schema
-
-Either with the CLI:
-
-```bash
-supabase link --project-ref <your-ref>
-supabase db push
-```
-
-Or by hand: open **SQL Editor** in the Supabase dashboard, paste the contents of
-`supabase/migrations/20260919000000_init.sql`, and run it.
-
-This creates the tables (profiles, settings, consents, goals, daily logs,
-measurements, sleep, activity, symptoms, conversations, messages), enables row
-level security on all of them, and adds the trigger that creates a profile,
-default settings and starting goals whenever someone signs up.
-
-## 4. Configure authentication
-
-In the Supabase dashboard, under **Authentication**:
-
-- **Providers → Email**: keep "Confirm email" on for production. Turn it off
-  while developing if you don't want to open a link for every test account.
-- **URL Configuration → Site URL**: `http://localhost:3000` for development,
-  and your real domain in production.
-- **URL Configuration → Redirect URLs**: add `http://localhost:3000/**` and
-  `https://<your-domain>/**`. The wildcard covers `/auth/callback`,
-  `/auth/confirm` and the `next` parameter the app appends.
-
-  If a redirect is not on this list, Supabase silently sends the user to the
-  Site URL instead. The app forwards such links from `/` to the right handler,
-  so they still work, but configure the list anyway.
-- **Recommended — email templates**: the default templates use a code that must
-  be exchanged in the same browser that signed up, so a link opened on a phone
-  fails. In **Authentication → Email Templates**, change the link in
-  *Confirm signup* to
-  `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
-  and in *Reset password* to
-  `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`.
-  Both work on any device.
-- **Emails**: the built-in sender is rate-limited and meant for testing. For
-  production, configure your own SMTP (for example Resend) under
-  **Project Settings → Authentication → SMTP Settings**.
-
-## 5. Run
-
-```bash
-npm run dev        # http://localhost:3000
-npm run typecheck  # TypeScript, no build
-npm run build      # production build
-npm run test:e2e   # Playwright (starts its own dev server on port 3100)
-```
-
-## Tests
-
-`tests/e2e/` holds two Playwright suites:
-
-- **`public.spec.ts`** needs no database. It covers the landing page, the
-  pricing toggle and FAQ, the three languages, the redirect on every protected
-  route, and the API answering 401 without credentials. Run it anywhere:
-  `npx playwright install chromium && npm run test:e2e`.
-- **`account.spec.ts`** runs the real flow — sign up, log health data, see it
-  on the dashboard, save settings, create a clinic and add a patient. It skips
-  itself unless `NEXT_PUBLIC_SUPABASE_URL` points at a real project, and it
-  needs email confirmation switched off in Supabase, otherwise sign-up stops at
-  "check your inbox".
-
-The suite runs with a single worker: parallel workers crash the headless shell
-on Windows.
-
-## Deploying to Vercel
-
-Add the same variables under **Settings → Environment Variables**, with
-`NEXT_PUBLIC_SITE_URL` set to the deployed URL. Add that domain to the Supabase
-Site URL and Redirect URLs as well, otherwise confirmation links will point at
-localhost.
-
-If you use the **Vercel–Supabase integration**, it injects `SUPABASE_URL`,
-`SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` by itself; the app reads
-either those or the `NEXT_PUBLIC_` spellings, so there is nothing to rename.
-
-The build never requires any of them: a missing variable surfaces at request
-time on the route that needs it, not as a failed deployment. So a deployment
-without `ANTHROPIC_API_KEY` works fine, with the assistant answering 503.
+Run `npm run typecheck`, `npm run build` and `npm run test:e2e`. Public tests
+work without a database. Account tests create records. For those tests export
+`E2E_DATABASE=1`, `DATABASE_URL`, `BETTER_AUTH_SECRET` and
+`AUTH_REQUIRE_EMAIL_VERIFICATION=false` in the shell against a separate,
+migrated test database. Playwright starts its own server on port 3100.
+Run `npm run db:test` with that same test environment for an isolation check
+that rolls back its fixtures. For a production build test set `E2E_PRODUCTION=1`
+and build with `NEXT_PUBLIC_SITE_URL=http://localhost:3100`.
+Optional AI, WhatsApp and billing integrations are described below.
 
 ## Project layout
 
@@ -136,7 +57,7 @@ without `ANTHROPIC_API_KEY` works fine, with the assistant answering 503.
 app/
   page.tsx              landing page (public)
   login, signup, forgot-password
-  auth/callback         exchanges the emailed code for a session
+  api/auth/             verification and password reset callbacks
   (app)/                signed-in area, guarded by the layout
     dashboard, health, appointments, clinic, activity, settings, chat
   api/automation/       endpoints n8n calls (shared-secret auth)
@@ -145,10 +66,10 @@ automations/            n8n workflows and integration docs
 components/             landing, app shell, dashboard, activity, settings
 lib/
   i18n/                 messages (en, es, pt) and the provider
-  supabase/             browser, server and middleware clients, types
+  db/                   Better Auth, pooled Drizzle queries and table types
   data/                 database queries
   validation.ts         Zod schemas shared by forms and server
-supabase/migrations/    SQL schema
+db/migrations/    SQL schema
 ```
 
 ## What works today
@@ -192,7 +113,7 @@ supabase/migrations/    SQL schema
 `app/api/chat/route.ts` streams answers from Claude (`claude-opus-5`). It does
 not receive a dump of the user's records: it calls read-only tools
 (`get_measurements`, `get_sleep`, `get_activity`, `get_goals`) that query
-Supabase server-side, scoped to the signed-in user, so the model cannot widen
+PostgreSQL server-side, scoped to the signed-in user, so the model cannot widen
 the search. Conversations and messages are stored per user.
 
 Three safeguards:

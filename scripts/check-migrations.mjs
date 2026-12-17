@@ -10,7 +10,7 @@ import { join } from 'node:path';
  * "42883: function does not exist" — which is easy to introduce by inserting
  * a block in the wrong place, and invisible until someone runs the schema.
  */
-const DIR = process.argv[2] ?? 'supabase/migrations';
+const DIR = process.argv[2] ?? 'db/migrations';
 const files = readdirSync(DIR).filter((name) => name.endsWith('.sql')).sort();
 
 /** Every line of every migration, in application order. */

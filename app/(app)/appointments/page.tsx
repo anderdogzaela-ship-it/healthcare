@@ -1,22 +1,22 @@
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import AppointmentsView, { type AppointmentItem } from '@/components/appointments/AppointmentsView';
 
 export default async function AppointmentsPage() {
   const user = await requireUser();
-  const supabase = createClient();
+  const db = createClient();
 
   const [{ data: appointments }, { data: reminders }, { data: profile }] = await Promise.all([
-    supabase
+    db
       .from('appointments')
       .select('id, starts_at, duration_min, professional, location, reason, status')
       .eq('user_id', user.id)
       .order('starts_at', { ascending: false })
       .limit(50),
-    supabase
+    db
       .from('reminder_jobs')
       .select('id, appointment_id, kind, status, send_at')
       .eq('user_id', user.id),
-    supabase.from('profiles').select('phone').eq('id', user.id).single(),
+    db.from('profiles').select('phone').eq('id', user.id).single(),
   ]);
 
   const remindersByAppointment = new Map<string, AppointmentItem['reminders']>();

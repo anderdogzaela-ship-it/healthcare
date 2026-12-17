@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/lib/supabase/admin';
+import { pool } from '@/lib/db/pool';
 
 /** Requests allowed per key, per minute. */
 export const WINDOW_SECONDS = 60;
@@ -13,18 +13,9 @@ export const MAX_PER_WINDOW = 120;
  */
 export async function consumeRateLimit(keyId: string): Promise<boolean> {
   try {
-    const admin = createAdminClient();
-    const { data, error } = await admin.rpc('consume_rate_limit', {
-      p_key_id: keyId,
-      p_window_seconds: WINDOW_SECONDS,
-      p_max: MAX_PER_WINDOW,
-    });
-
-    if (error) {
-      console.error('rate limit check failed', error);
-      return true;
-    }
-    return data !== false;
+    const result = await pool().query('select public.consume_rate_limit($1,$2,$3) as allowed',
+      [keyId, WINDOW_SECONDS, MAX_PER_WINDOW]);
+    return result.rows[0].allowed;
   } catch (error) {
     console.error('rate limit check failed', error);
     return true;

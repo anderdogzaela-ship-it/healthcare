@@ -2,10 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import { getClinicContext } from '@/lib/data/clinic';
 import { canAddPatient } from '@/lib/billing/limits';
-import { logDbError } from '@/lib/supabase/log';
+import { logDbError } from '@/lib/db/log';
 
 export type ClinicResult =
   | { status: 'ok'; id?: string }
@@ -44,8 +44,8 @@ export async function createClinic(formData: FormData): Promise<ClinicResult> {
   });
   if (!parsed.success) return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { data: clinic, error } = await supabase
+  const db = createClient();
+  const { data: clinic, error } = await db
     .from('clinics')
     .insert({ name: parsed.data.name, timezone: parsed.data.timezone, locale: parsed.data.locale, created_by: user.id })
     .select('id')
@@ -80,8 +80,8 @@ export async function createPatient(formData: FormData): Promise<ClinicResult> {
   });
   if (!parsed.success) return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { data, error } = await supabase
+  const db = createClient();
+  const { data, error } = await db
     .from('patients')
     .insert({
       clinic_id: clinic.id,
@@ -112,8 +112,8 @@ export async function updatePatientStatus(formData: FormData): Promise<ClinicRes
   const parsed = z.enum(['lead', 'active', 'inactive', 'archived']).safeParse(status);
   if (typeof id !== 'string' || !parsed.success) return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { error } = await supabase
+  const db = createClient();
+  const { error } = await db
     .from('patients')
     .update({ status: parsed.data })
     .eq('id', id)
@@ -137,8 +137,8 @@ export async function addPatientNote(formData: FormData): Promise<ClinicResult> 
     return { status: 'error', reason: 'invalid' };
   }
 
-  const supabase = createClient();
-  const { error } = await supabase.from('patient_notes').insert({
+  const db = createClient();
+  const { error } = await db.from('patient_notes').insert({
     clinic_id: clinic.id,
     patient_id: patientId,
     author_id: user.id,
@@ -184,8 +184,8 @@ export async function createClinicAppointment(formData: FormData): Promise<Clini
   if (Number.isNaN(localMs)) return { status: 'error', reason: 'invalid' };
   const startsAt = new Date(localMs + parsed.data.timezoneOffset * 60 * 1000);
 
-  const supabase = createClient();
-  const { data: appointment, error } = await supabase
+  const db = createClient();
+  const { data: appointment, error } = await db
     .from('appointments')
     .insert({
       clinic_id: clinic.id,
@@ -216,7 +216,8 @@ export async function createClinicAppointment(formData: FormData): Promise<Clini
     };
   });
 
-  await supabase.from('reminder_jobs').upsert(jobs, { onConflict: 'appointment_id,kind' });
+  const queued = await db.from('reminder_jobs').insert(jobs);
+  logDbError('clinic.reminders', queued.error);
 
   revalidatePath('/clinic');
   revalidatePath(`/clinic/patients/${parsed.data.patientId}`);

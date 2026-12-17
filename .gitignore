@@ -32,4 +32,4 @@ next-env.d.ts
 /playwright/.cache/
 
 # generated migration bundle
-supabase/_combined.sql
+db/_combined.sql

@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { createClient, getUser } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/db/server';
 import { getLocale } from '@/lib/i18n/get-locale';
 import { localDate } from '@/lib/data/health';
 import { systemPrompt } from '@/lib/ai/prompt';
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     return Response.json({ error: 'not_configured' }, { status: 503 });
   }
 
-  const supabase = createClient();
+  const db = createClient();
   const locale = getLocale();
   const startedAt = Date.now();
 
@@ -52,19 +52,19 @@ export async function POST(request: Request) {
   // the recent history. RLS guarantees the conversation belongs to this user.
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const [{ count }, { data: found }, { data: profile }, { data: recent }] = await Promise.all([
-    supabase
+    db
       .from('messages')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .eq('role', 'user')
       .gte('created_at', oneHourAgo),
     requestedConversation
-      ? supabase.from('conversations').select('id').eq('id', requestedConversation).maybeSingle()
+      ? db.from('conversations').select('id').eq('id', requestedConversation).maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase.from('profiles').select('full_name, timezone').eq('id', user.id).single(),
+    db.from('profiles').select('full_name, timezone').eq('id', user.id).single(),
     // The newest messages, not the oldest: a long thread must keep its end.
     requestedConversation
-      ? supabase
+      ? db
           .from('messages')
           .select('role, content')
           .eq('conversation_id', requestedConversation)
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
   let createdHere = false;
 
   if (!existingId) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('conversations')
       .insert({ user_id: user.id, title: userMessage.slice(0, 60) })
       .select('id')
@@ -98,10 +98,10 @@ export async function POST(request: Request) {
   const conversationId: string = existingId;
 
   // Stored while the model starts; awaited before the answer is saved.
-  // Promise.resolve starts it now: a Supabase query only runs once something
+  // Promise.resolve starts it now: a Neon query only runs once something
   // subscribes to it, so on its own it would wait until that final await.
   const questionSaved = Promise.resolve(
-    supabase
+    db
       .from('messages')
       .insert({
         conversation_id: conversationId,
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
   if (hasRedFlag(userMessage)) {
     const reply = EMERGENCY_REPLY[locale];
     await questionSaved;
-    await supabase.from('messages').insert({
+    await db.from('messages').insert({
       conversation_id: conversationId,
       user_id: user.id,
       role: 'ai',
@@ -254,14 +254,14 @@ export async function POST(request: Request) {
         // Nothing was answered: leave no trace of the attempt. The question is
         // still on screen, so the user can simply send it again.
         if (createdHere) {
-          await supabase.from('conversations').delete().eq('id', conversationId);
+          await db.from('conversations').delete().eq('id', conversationId);
         } else if (question) {
-          await supabase.from('messages').delete().eq('id', question.id);
+          await db.from('messages').delete().eq('id', question.id);
         }
       }
 
       if (answer) {
-        await supabase.from('messages').insert({
+        await db.from('messages').insert({
           conversation_id: conversationId,
           user_id: user.id,
           role: 'ai',

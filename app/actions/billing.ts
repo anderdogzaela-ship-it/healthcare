@@ -1,8 +1,8 @@
 'use server';
 
-import { requireUser } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { siteUrl } from '@/lib/supabase/env';
+import { requireUser } from '@/lib/db/server';
+import { createAdminClient } from '@/lib/db/admin';
+import { siteUrl } from '@/lib/db/env';
 import { getClinicContext } from '@/lib/data/clinic';
 import { stripe, billingConfigured } from '@/lib/billing/stripe';
 import { isPlanId, priceIdFor } from '@/lib/billing/plans';

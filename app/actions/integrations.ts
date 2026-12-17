@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import { getClinicContext } from '@/lib/data/clinic';
 import { generateApiKey } from '@/lib/api/keys';
 import { generateWebhookSecret } from '@/lib/api/webhooks';
@@ -29,8 +29,8 @@ export async function createApiKey(formData: FormData): Promise<IntegrationResul
   const scope = formData.get('scope') === 'read' ? 'read' : 'write';
   const key = generateApiKey();
 
-  const supabase = createClient();
-  const { error } = await supabase.from('api_keys').insert({
+  const db = createClient();
+  const { error } = await db.from('api_keys').insert({
     clinic_id: context.clinic.id,
     name: name || 'API key',
     prefix: key.prefix,
@@ -54,8 +54,8 @@ export async function revokeApiKey(formData: FormData): Promise<IntegrationResul
   const id = formData.get('id');
   if (typeof id !== 'string') return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { error } = await supabase
+  const db = createClient();
+  const { error } = await db
     .from('api_keys')
     .update({ revoked_at: new Date().toISOString() })
     .eq('id', id)
@@ -85,8 +85,8 @@ export async function createWebhook(formData: FormData): Promise<IntegrationResu
   if (!parsed.success) return { status: 'error', reason: 'invalid' };
 
   const secret = generateWebhookSecret();
-  const supabase = createClient();
-  const { error } = await supabase.from('webhook_endpoints').insert({
+  const db = createClient();
+  const { error } = await db.from('webhook_endpoints').insert({
     clinic_id: context.clinic.id,
     url: parsed.data.url,
     secret,
@@ -106,8 +106,8 @@ export async function deleteWebhook(formData: FormData): Promise<IntegrationResu
   const id = formData.get('id');
   if (typeof id !== 'string') return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { error } = await supabase
+  const db = createClient();
+  const { error } = await db
     .from('webhook_endpoints')
     .delete()
     .eq('id', id)

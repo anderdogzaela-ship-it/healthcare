@@ -1,4 +1,5 @@
-import type { PostgrestError } from '@supabase/supabase-js';
+import type { DatabaseError } from './query';
+
 
 /**
  * Logs why a write failed.
@@ -8,7 +9,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
  * The Postgres code is the useful part: 42501 is a row-level-security denial,
  * 42P01 a missing table, 23505 a unique violation.
  */
-export function logDbError(where: string, error: PostgrestError | null | undefined) {
+export function logDbError(where: string, error: DatabaseError | null | undefined) {
   if (!error) return;
   console.error(
     `[db] ${where} failed: ${error.message}` +

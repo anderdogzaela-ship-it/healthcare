@@ -1,9 +1,12 @@
 'use server';
 
+import { auth } from '@/lib/db/auth';
+import { pool } from '@/lib/db/pool';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { createClient, requireUser } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient, requireUser } from '@/lib/db/server';
+import { createAdminClient } from '@/lib/db/admin';
 
 export type DeleteResult = {
   status: 'error';
@@ -15,7 +18,7 @@ export type DeleteResult = {
  *
  * The user types their email to confirm, because this cannot be undone: every
  * health record, appointment and conversation goes with it, through the
- * cascades on auth.users.
+ * cascades on the Better Auth user table.
  */
 export async function deleteAccount(formData: FormData): Promise<DeleteResult> {
   const user = await requireUser();
@@ -25,12 +28,12 @@ export async function deleteAccount(formData: FormData): Promise<DeleteResult> {
     return { status: 'error', reason: 'mismatch' };
   }
 
-  const supabase = createClient();
+  const db = createClient();
   const admin = createAdminClient();
 
   // Clinics the user owns need handling first: the creator reference blocks
   // deletion, and a clinic must never be left without an owner.
-  const { data: ownerships } = await supabase
+  const { data: ownerships } = await db
     .from('clinic_members')
     .select('clinic_id, role')
     .eq('user_id', user.id)
@@ -59,10 +62,11 @@ export async function deleteAccount(formData: FormData): Promise<DeleteResult> {
     if (error) return { status: 'error', reason: 'failed' };
   }
 
-  const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) return { status: 'error', reason: 'failed' };
+  try {
+    await pool().query('delete from public."user" where id = $1', [user.id]);
+  } catch { return {status: 'error', reason: 'failed'}; }
 
-  await supabase.auth.signOut();
+  await auth().api.signOut({headers: headers()});
   revalidatePath('/', 'layout');
   redirect('/?deleted=1');
 }

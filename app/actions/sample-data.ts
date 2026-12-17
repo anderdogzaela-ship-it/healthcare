@@ -1,12 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import { getClinicContext } from '@/lib/data/clinic';
 import { localDate } from '@/lib/data/health';
 import { canAddPatient } from '@/lib/billing/limits';
-import { logDbError } from '@/lib/supabase/log';
-import type { Database } from '@/lib/supabase/database.types';
+import { logDbError } from '@/lib/db/log';
+import type { Database } from '@/lib/db/database.types';
 
 /**
  * Fills an account with a month of believable, entirely fictitious data, so a
@@ -61,9 +61,9 @@ const REASONS = ['Follow-up', 'First consultation', 'Check-up', 'Test results re
 
 export async function loadSampleData(): Promise<SampleDataResult> {
   const user = await requireUser();
-  const supabase = createClient();
+  const db = createClient();
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from('profiles')
     .select('full_name, timezone')
     .eq('id', user.id)
@@ -72,7 +72,7 @@ export async function loadSampleData(): Promise<SampleDataResult> {
   const firstDay = shiftDate(today, -(DAYS - 1));
 
   // Days the user logged themselves are left alone.
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from('daily_logs')
     .select('log_date')
     .eq('user_id', user.id)
@@ -82,7 +82,7 @@ export async function loadSampleData(): Promise<SampleDataResult> {
   const days = Array.from({ length: DAYS }, (_, i) => shiftDate(firstDay, i)).filter((day) => !taken.has(day));
 
   if (days.length > 0) {
-    const { data: logs, error } = await supabase
+    const { data: logs, error } = await db
       .from('daily_logs')
       .insert(days.map((day, i) => ({
         user_id: user.id,
@@ -154,10 +154,10 @@ export async function loadSampleData(): Promise<SampleDataResult> {
     }
 
     const results = await Promise.all([
-      supabase.from('measurements').insert(measurements),
-      supabase.from('sleep_sessions').insert(sleep),
-      supabase.from('activity_sessions').insert(activity),
-      symptoms.length > 0 ? supabase.from('symptom_entries').insert(symptoms) : Promise.resolve({ error: null }),
+      db.from('measurements').insert(measurements),
+      db.from('sleep_sessions').insert(sleep),
+      db.from('activity_sessions').insert(activity),
+      symptoms.length > 0 ? db.from('symptom_entries').insert(symptoms) : Promise.resolve({ error: null }),
     ]);
     for (const result of results) logDbError('sample.health', result.error);
     if (results.some((result) => result.error)) return { status: 'error', reason: 'failed' };
@@ -179,8 +179,8 @@ async function loadSamplePatients(userId: string, professional: string, today: s
   const clinic = await getClinicContext(userId);
   if (!clinic) return 0;
 
-  const supabase = createClient();
-  const { count } = await supabase
+  const db = createClient();
+  const { count } = await db
     .from('patients')
     .select('id', { count: 'exact', head: true })
     .eq('clinic_id', clinic.id)
@@ -188,7 +188,7 @@ async function loadSamplePatients(userId: string, professional: string, today: s
   if ((count ?? 0) > 0) return 0;
   if (!(await canAddPatient(clinic.id))) return 0;
 
-  const { data: rows, error } = await supabase
+  const { data: rows, error } = await db
     .from('patients')
     .insert(PATIENTS.map((patient, i) => ({
       clinic_id: clinic.id,
@@ -239,8 +239,8 @@ async function loadSamplePatients(userId: string, professional: string, today: s
   });
 
   const [noteResult, appointmentResult] = await Promise.all([
-    supabase.from('patient_notes').insert(notes),
-    supabase.from('appointments').insert(appointments),
+    db.from('patient_notes').insert(notes),
+    db.from('appointments').insert(appointments),
   ]);
   logDbError('sample.patient_notes', noteResult.error);
   logDbError('sample.appointments', appointmentResult.error);
@@ -251,9 +251,9 @@ async function loadSamplePatients(userId: string, professional: string, today: s
 /** Deletes only what loadSampleData created. */
 export async function removeSampleData(): Promise<{ status: 'ok' } | { status: 'error'; reason: 'failed' }> {
   const user = await requireUser();
-  const supabase = createClient();
+  const db = createClient();
 
-  const { data: marked, error: findError } = await supabase
+  const { data: marked, error: findError } = await db
     .from('measurements')
     .select('daily_log_id')
     .eq('user_id', user.id)
@@ -264,7 +264,7 @@ export async function removeSampleData(): Promise<{ status: 'ok' } | { status: '
   const logIds = Array.from(new Set((marked ?? []).map((row) => row.daily_log_id).filter((id): id is string => !!id)));
   if (logIds.length > 0) {
     // Sleep, activity, symptoms and vitals go with the day, by cascade.
-    const { error } = await supabase.from('daily_logs').delete().eq('user_id', user.id).in('id', logIds);
+    const { error } = await db.from('daily_logs').delete().eq('user_id', user.id).in('id', logIds);
     logDbError('sample.daily_logs.delete', error);
     if (error) return { status: 'error', reason: 'failed' };
   }
@@ -272,7 +272,7 @@ export async function removeSampleData(): Promise<{ status: 'ok' } | { status: '
   const clinic = await getClinicContext(user.id);
   if (clinic) {
     // Notes and appointments go with the patient, by cascade.
-    const { error } = await supabase
+    const { error } = await db
       .from('patients')
       .delete()
       .eq('clinic_id', clinic.id)

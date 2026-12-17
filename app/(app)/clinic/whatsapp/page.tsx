@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, requireUser } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient, requireUser } from '@/lib/db/server';
+import { createAdminClient } from '@/lib/db/admin';
 import { getClinicContext } from '@/lib/data/clinic';
 import SimulatorView, { type SimAppointment, type SimMessage, type SimPatient } from '@/components/clinic/WhatsAppSimulator';
 
@@ -9,20 +9,20 @@ export default async function WhatsAppSimulatorPage({ searchParams }: { searchPa
   const clinic = await getClinicContext(user.id);
   if (!clinic) redirect('/clinic');
 
-  const supabase = createClient();
+  const db = createClient();
   const nowIso = new Date().toISOString();
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
   // Row level security limits both lists to this user's clinics.
   const [{ data: patientRows }, { data: upcomingRows }] = await Promise.all([
-    supabase
+    db
       .from('patients')
       .select('id, full_name, phone, locale')
       .eq('clinic_id', clinic.id)
       .neq('status', 'archived')
       .order('full_name', { ascending: true })
       .limit(100),
-    supabase
+    db
       .from('appointments')
       .select('patient_id, starts_at')
       .eq('clinic_id', clinic.id)
@@ -53,7 +53,7 @@ export default async function WhatsAppSimulatorPage({ searchParams }: { searchPa
     // through row level security), so reading their events with the admin
     // client is safe; the events table has no clinic-level policy of its own.
     const [{ data: appointmentRows }, { data: eventRows }] = await Promise.all([
-      supabase
+      db
         .from('appointments')
         .select('id, starts_at, status, professional, location')
         .eq('clinic_id', clinic.id)

@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import { healthLogSchema } from '@/lib/validation';
-import { logDbError } from '@/lib/supabase/log';
+import { logDbError } from '@/lib/db/log';
 
 export type SaveResult = { status: 'ok' } | { status: 'error'; reason: 'invalid' | 'failed' };
 
@@ -49,10 +49,10 @@ export async function saveHealthLog(formData: FormData): Promise<SaveResult> {
   }
   const input = parsed.data;
 
-  const supabase = createClient();
+  const db = createClient();
 
   // One row per user per day; saving again updates that day.
-  const { data: log, error: logError } = await supabase
+  const { data: log, error: logError } = await db
     .from('daily_logs')
     .upsert(
       {
@@ -73,10 +73,10 @@ export async function saveHealthLog(formData: FormData): Promise<SaveResult> {
   // form is submitted twice. Deletes are scoped to this log, and RLS scopes
   // them to this user.
   await Promise.all([
-    supabase.from('measurements').delete().eq('daily_log_id', log.id),
-    supabase.from('sleep_sessions').delete().eq('daily_log_id', log.id),
-    supabase.from('activity_sessions').delete().eq('daily_log_id', log.id),
-    supabase.from('symptom_entries').delete().eq('daily_log_id', log.id),
+    db.from('measurements').delete().eq('daily_log_id', log.id),
+    db.from('sleep_sessions').delete().eq('daily_log_id', log.id),
+    db.from('activity_sessions').delete().eq('daily_log_id', log.id),
+    db.from('symptom_entries').delete().eq('daily_log_id', log.id),
   ]);
 
   const recordedAt = `${logDate}T12:00:00Z`;
@@ -102,10 +102,10 @@ export async function saveHealthLog(formData: FormData): Promise<SaveResult> {
   }
 
   const writes: Promise<unknown>[] = [];
-  if (measurements.length > 0) writes.push(Promise.resolve(supabase.from('measurements').insert(measurements)));
+  if (measurements.length > 0) writes.push(Promise.resolve(db.from('measurements').insert(measurements)));
 
   if (input.sleepHours !== undefined) {
-    writes.push(Promise.resolve(supabase.from('sleep_sessions').insert({
+    writes.push(Promise.resolve(db.from('sleep_sessions').insert({
       user_id: user.id,
       daily_log_id: log.id,
       recorded_on: logDate,
@@ -115,7 +115,7 @@ export async function saveHealthLog(formData: FormData): Promise<SaveResult> {
   }
 
   if (input.steps !== undefined || (input.durationMin !== undefined && input.exerciseType !== 'none')) {
-    writes.push(Promise.resolve(supabase.from('activity_sessions').insert({
+    writes.push(Promise.resolve(db.from('activity_sessions').insert({
       user_id: user.id,
       daily_log_id: log.id,
       recorded_on: logDate,
@@ -127,7 +127,7 @@ export async function saveHealthLog(formData: FormData): Promise<SaveResult> {
 
   const symptoms = input.symptoms.filter((symptom) => symptom !== 'none');
   if (symptoms.length > 0) {
-    writes.push(Promise.resolve(supabase.from('symptom_entries').insert(
+    writes.push(Promise.resolve(db.from('symptom_entries').insert(
       symptoms.map((symptom) => ({ user_id: user.id, daily_log_id: log.id, symptom }))
     )));
   }

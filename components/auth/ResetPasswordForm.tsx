@@ -6,7 +6,7 @@ import { Heart, Lock, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { updatePassword, type AuthMessageKey } from '@/app/actions/auth';
 
-export default function ResetPasswordForm() {
+export default function ResetPasswordForm({ token }: { token: string }) {
   const { m } = useI18n();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -27,6 +27,7 @@ export default function ResetPasswordForm() {
 
     const formData = new FormData();
     formData.set('password', password);
+    formData.set('token', token);
 
     startTransition(async () => {
       const result = await updatePassword(formData);
@@ -59,11 +60,11 @@ export default function ResetPasswordForm() {
                 <p className="text-sm text-emerald-800">{m.auth.passwordUpdated}</p>
               </div>
               <Link
-                href="/dashboard"
+                href="/login"
                 className="block w-full py-3 text-center bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 hover:from-emerald-700 hover:to-emerald-600 transition-all"
                 style={{ fontFamily: 'Nunito, sans-serif' }}
               >
-                {m.resetPassword.goToDashboard}
+                {m.login.submit}
               </Link>
             </div>
           ) : (

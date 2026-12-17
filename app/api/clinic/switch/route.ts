@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getUser } from '@/lib/supabase/server';
+import { getUser } from '@/lib/db/server';
 import { ACTIVE_CLINIC_COOKIE, getUserClinics } from '@/lib/data/clinic';
 
 /**

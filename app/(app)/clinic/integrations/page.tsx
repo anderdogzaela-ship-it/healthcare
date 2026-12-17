@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, requireUser } from '@/lib/supabase/server';
-import { siteUrl } from '@/lib/supabase/env';
+import { createClient, requireUser } from '@/lib/db/server';
+import { siteUrl } from '@/lib/db/env';
 import { getClinicContext } from '@/lib/data/clinic';
 import IntegrationsView, {
   type ApiKeyRow,
@@ -13,23 +13,23 @@ export default async function IntegrationsPage() {
   const clinic = await getClinicContext(user.id);
   if (!clinic) redirect('/clinic');
 
-  const supabase = createClient();
+  const db = createClient();
 
   // Row level security already restricts keys and endpoints to owners; staff
   // simply see empty lists plus the delivery log.
   const [{ data: keyRows }, { data: webhookRows }, { data: deliveryRows }] = await Promise.all([
-    supabase
+    db
       .from('api_keys')
       // All columns: keys created before the scopes migration have no scope.
       .select('*')
       .eq('clinic_id', clinic.id)
       .order('created_at', { ascending: false }),
-    supabase
+    db
       .from('webhook_endpoints')
       .select('id, url, events, active')
       .eq('clinic_id', clinic.id)
       .order('created_at', { ascending: false }),
-    supabase
+    db
       .from('webhook_deliveries')
       .select('id, event_type, status, response_code, created_at')
       .eq('clinic_id', clinic.id)

@@ -22,7 +22,7 @@ create unique index profiles_phone_key on public.profiles (phone) where phone is
 
 create table public.appointments (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references public."user" (id) on delete cascade,
   starts_at timestamptz not null,
   duration_min integer not null default 30 check (duration_min between 5 and 480),
   professional text not null default '',
@@ -45,7 +45,7 @@ create trigger appointments_set_updated_at
 create table public.reminder_jobs (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null references public.appointments (id) on delete cascade,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references public."user" (id) on delete cascade,
   kind public.reminder_kind not null,
   channel public.automation_channel not null default 'whatsapp',
   send_at timestamptz not null,
@@ -64,7 +64,7 @@ create index reminder_jobs_due_idx on public.reminder_jobs (status, send_at);
 
 create table public.automation_events (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users (id) on delete cascade,
+  user_id uuid references public."user" (id) on delete cascade,
   appointment_id uuid references public.appointments (id) on delete set null,
   direction public.automation_direction not null,
   channel public.automation_channel not null default 'whatsapp',
@@ -82,17 +82,19 @@ alter table public.reminder_jobs enable row level security;
 alter table public.automation_events enable row level security;
 
 create policy "own appointments" on public.appointments
-  for all to authenticated
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to healthai_request
+  using (public.request_user_id() = user_id) with check (public.request_user_id() = user_id);
 
 create policy "own reminder jobs" on public.reminder_jobs
-  for all to authenticated
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to healthai_request
+  using (public.request_user_id() = user_id) with check (public.request_user_id() = user_id);
 
 -- Read-only for the user: automation events are written server-side by the
 -- integration routes, which use the service role.
 create policy "own automation events" on public.automation_events
-  for select to authenticated
-  using (auth.uid() = user_id);
+  for select to healthai_request
+  using (public.request_user_id() = user_id);
 
-grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to healthai_request;
+
+revoke all on public."user", public."account", public."session", public."verification" from healthai_request;

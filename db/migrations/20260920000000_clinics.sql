@@ -14,7 +14,7 @@ create table public.clinics (
   timezone text not null default 'UTC',
   locale public.app_locale not null default 'en',
   plan text not null default 'starter',
-  created_by uuid not null references auth.users (id) on delete restrict,
+  created_by uuid not null references public."user" (id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -25,7 +25,7 @@ create trigger clinics_set_updated_at
 
 create table public.clinic_members (
   clinic_id uuid not null references public.clinics (id) on delete cascade,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references public."user" (id) on delete cascade,
   role public.clinic_role not null default 'professional',
   created_at timestamptz not null default now(),
   primary key (clinic_id, user_id)
@@ -39,7 +39,7 @@ create index clinic_members_user_idx on public.clinic_members (user_id);
 create table public.patients (
   id uuid primary key default gen_random_uuid(),
   clinic_id uuid not null references public.clinics (id) on delete cascade,
-  user_id uuid references auth.users (id) on delete set null,
+  user_id uuid references public."user" (id) on delete set null,
   full_name text not null check (char_length(trim(full_name)) > 0),
   email text,
   phone text,
@@ -64,7 +64,7 @@ create table public.patient_notes (
   id uuid primary key default gen_random_uuid(),
   clinic_id uuid not null references public.clinics (id) on delete cascade,
   patient_id uuid not null references public.patients (id) on delete cascade,
-  author_id uuid references auth.users (id) on delete set null,
+  author_id uuid references public."user" (id) on delete set null,
   body text not null check (char_length(trim(body)) > 0),
   created_at timestamptz not null default now()
 );
@@ -107,7 +107,7 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.clinic_members
-    where clinic_id = target_clinic and user_id = auth.uid()
+    where clinic_id = target_clinic and user_id = public.request_user_id()
   );
 $$;
 
@@ -119,7 +119,7 @@ security definer
 set search_path = public
 as $$
   select role from public.clinic_members
-  where clinic_id = target_clinic and user_id = auth.uid();
+  where clinic_id = target_clinic and user_id = public.request_user_id();
 $$;
 
 -- -------------------------------------------------- row level security ----
@@ -130,48 +130,48 @@ alter table public.patients enable row level security;
 alter table public.patient_notes enable row level security;
 
 create policy "members read their clinic" on public.clinics
-  for select to authenticated
+  for select to healthai_request
   using (public.is_clinic_member(id));
 
 create policy "anyone can create a clinic" on public.clinics
-  for insert to authenticated
-  with check (created_by = auth.uid());
+  for insert to healthai_request
+  with check (created_by = public.request_user_id());
 
 create policy "owners update their clinic" on public.clinics
-  for update to authenticated
+  for update to healthai_request
   using (public.clinic_role_of(id) = 'owner')
   with check (public.clinic_role_of(id) = 'owner');
 
 create policy "members read the roster" on public.clinic_members
-  for select to authenticated
+  for select to healthai_request
   using (public.is_clinic_member(clinic_id));
 
 -- The first membership is the creator making themselves owner; after that,
 -- only owners may change the roster.
 create policy "owners manage the roster" on public.clinic_members
-  for all to authenticated
+  for all to healthai_request
   using (public.clinic_role_of(clinic_id) = 'owner')
   with check (
     public.clinic_role_of(clinic_id) = 'owner'
-    or (user_id = auth.uid() and exists (
-      select 1 from public.clinics c where c.id = clinic_id and c.created_by = auth.uid()
+    or (user_id = public.request_user_id() and exists (
+      select 1 from public.clinics c where c.id = clinic_id and c.created_by = public.request_user_id()
     ))
   );
 
 create policy "members manage patients" on public.patients
-  for all to authenticated
+  for all to healthai_request
   using (public.is_clinic_member(clinic_id))
   with check (public.is_clinic_member(clinic_id));
 
 create policy "members manage patient notes" on public.patient_notes
-  for all to authenticated
+  for all to healthai_request
   using (public.is_clinic_member(clinic_id))
   with check (public.is_clinic_member(clinic_id));
 
 -- Clinic staff also reach the appointments of their own clinic, on top of the
 -- personal appointments each user already owns.
 create policy "clinic staff manage clinic appointments" on public.appointments
-  for all to authenticated
+  for all to healthai_request
   using (clinic_id is not null and public.is_clinic_member(clinic_id))
   with check (clinic_id is not null and public.is_clinic_member(clinic_id));
 
@@ -179,7 +179,7 @@ create policy "clinic staff manage clinic appointments" on public.appointments
 -- after is_clinic_member exists: a policy's expression is resolved when the
 -- policy is created, not when it runs.
 create policy "clinic staff read clinic reminders" on public.reminder_jobs
-  for select to authenticated
+  for select to healthai_request
   using (
     exists (
       select 1 from public.appointments a
@@ -189,6 +189,8 @@ create policy "clinic staff read clinic reminders" on public.reminder_jobs
     )
   );
 
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant execute on function public.is_clinic_member(uuid) to authenticated;
-grant execute on function public.clinic_role_of(uuid) to authenticated;
+grant select, insert, update, delete on all tables in schema public to healthai_request;
+grant execute on function public.is_clinic_member(uuid) to healthai_request;
+grant execute on function public.clinic_role_of(uuid) to healthai_request;
+
+revoke all on public."user", public."account", public."session", public."verification" from healthai_request;

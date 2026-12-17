@@ -1,8 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient, requireUser } from '@/lib/supabase/server';
-import { logDbError } from '@/lib/supabase/log';
+import { createClient, requireUser } from '@/lib/db/server';
+import { logDbError } from '@/lib/db/log';
 
 /** Deletes one of the user's conversations; its messages go with it. */
 export async function deleteConversation(id: string): Promise<{ status: 'ok' } | { status: 'error' }> {

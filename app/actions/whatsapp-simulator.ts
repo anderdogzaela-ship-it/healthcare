@@ -1,12 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient, requireUser } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient, requireUser } from '@/lib/db/server';
+import { createAdminClient } from '@/lib/db/admin';
 import { getClinicContext } from '@/lib/data/clinic';
 import { composeReminder } from '@/lib/automation/templates';
 import { handleReply } from '@/lib/automation/inbound';
-import { logDbError } from '@/lib/supabase/log';
+import { logDbError } from '@/lib/db/log';
 
 /**
  * The in-app WhatsApp simulator: shows a clinic how reminders and replies work
@@ -30,8 +30,8 @@ export async function simulateReminder(formData: FormData): Promise<SimulatorRes
   const kind = formData.get('kind') === '2h' ? '2h' : '24h';
   if (typeof appointmentId !== 'string') return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { data: appointment } = await supabase
+  const db = createClient();
+  const { data: appointment } = await db
     .from('appointments')
     .select('id, patient_id, starts_at, professional, location, status, clinic_id')
     .eq('id', appointmentId)
@@ -39,7 +39,7 @@ export async function simulateReminder(formData: FormData): Promise<SimulatorRes
     .maybeSingle();
   if (!appointment?.patient_id) return { status: 'error', reason: 'forbidden' };
 
-  const { data: patient } = await supabase
+  const { data: patient } = await db
     .from('patients')
     .select('id, full_name, locale')
     .eq('id', appointment.patient_id)

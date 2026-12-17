@@ -10,10 +10,10 @@ create table public.clinic_invitations (
   email text not null,
   role public.clinic_role not null default 'professional',
   token_hash text not null unique,
-  invited_by uuid references auth.users (id) on delete set null,
+  invited_by uuid references public."user" (id) on delete set null,
   expires_at timestamptz not null default now() + interval '14 days',
   accepted_at timestamptz,
-  accepted_by uuid references auth.users (id) on delete set null,
+  accepted_by uuid references public."user" (id) on delete set null,
   revoked_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -26,8 +26,8 @@ alter table public.clinic_invitations enable row level security;
 -- Owners manage invitations; the accept step runs with the service role, so no
 -- policy is needed for the person being invited.
 create policy "owners manage invitations" on public.clinic_invitations
-  for all to authenticated
+  for all to healthai_request
   using (public.clinic_role_of(clinic_id) = 'owner')
   with check (public.clinic_role_of(clinic_id) = 'owner');
 
-grant select, insert, update, delete on public.clinic_invitations to authenticated;
+grant select, insert, update, delete on public.clinic_invitations to healthai_request;

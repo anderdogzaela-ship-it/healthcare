@@ -1,4 +1,4 @@
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import ChatView, { type ChatMessage, type ConversationSummary } from '@/components/chat/ChatView';
 
 export default async function ChatPage({
@@ -7,9 +7,9 @@ export default async function ChatPage({
   searchParams: { c?: string };
 }) {
   const user = await requireUser();
-  const supabase = createClient();
+  const db = createClient();
 
-  const { data: conversationRows } = await supabase
+  const { data: conversationRows } = await db
     .from('conversations')
     .select('id, title, updated_at')
     .eq('user_id', user.id)
@@ -27,7 +27,7 @@ export default async function ChatPage({
 
   let initialMessages: ChatMessage[] = [];
   if (activeId) {
-    const { data: messageRows } = await supabase
+    const { data: messageRows } = await db
       .from('messages')
       .select('id, role, content')
       .eq('conversation_id', activeId)

@@ -12,7 +12,7 @@ create table public.api_keys (
   -- First characters of the key, shown in the UI so a key can be recognised.
   prefix text not null,
   key_hash text not null unique,
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references public."user" (id) on delete set null,
   last_used_at timestamptz,
   revoked_at timestamptz,
   created_at timestamptz not null default now()
@@ -55,17 +55,19 @@ alter table public.webhook_deliveries enable row level security;
 
 -- Only owners handle credentials; other staff do not need to see them.
 create policy "owners manage api keys" on public.api_keys
-  for all to authenticated
+  for all to healthai_request
   using (public.clinic_role_of(clinic_id) = 'owner')
   with check (public.clinic_role_of(clinic_id) = 'owner');
 
 create policy "owners manage webhooks" on public.webhook_endpoints
-  for all to authenticated
+  for all to healthai_request
   using (public.clinic_role_of(clinic_id) = 'owner')
   with check (public.clinic_role_of(clinic_id) = 'owner');
 
 create policy "members read deliveries" on public.webhook_deliveries
-  for select to authenticated
+  for select to healthai_request
   using (public.is_clinic_member(clinic_id));
 
-grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to healthai_request;
+
+revoke all on public."user", public."account", public."session", public."verification" from healthai_request;

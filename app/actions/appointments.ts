@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { createClient, requireUser } from '@/lib/supabase/server';
-import { logDbError } from '@/lib/supabase/log';
+import { createClient, requireUser } from '@/lib/db/server';
+import { logDbError } from '@/lib/db/log';
 
 export type AppointmentResult = { status: 'ok' } | { status: 'error'; reason: 'invalid' | 'failed' };
 
@@ -33,7 +33,7 @@ const REMINDERS: { kind: '24h' | '2h'; before: number }[] = [
  * this afternoon never sends a "tomorrow" message.
  */
 async function scheduleReminders(appointmentId: string, userId: string, startsAt: Date) {
-  const supabase = createClient();
+  const db = createClient();
   const now = Date.now();
 
   const jobs = REMINDERS.map(({ kind, before }) => {
@@ -47,7 +47,7 @@ async function scheduleReminders(appointmentId: string, userId: string, startsAt
     };
   });
 
-  await supabase.from('reminder_jobs').upsert(jobs, { onConflict: 'appointment_id,kind' });
+  await db.from('reminder_jobs').upsert(jobs, { onConflict: 'appointment_id,kind' });
 }
 
 export async function createAppointment(formData: FormData): Promise<AppointmentResult> {
@@ -74,8 +74,8 @@ export async function createAppointment(formData: FormData): Promise<Appointment
   if (Number.isNaN(localMs)) return { status: 'error', reason: 'invalid' };
   const startsAt = new Date(localMs + input.timezoneOffset * 60 * 1000);
 
-  const supabase = createClient();
-  const { data, error } = await supabase
+  const db = createClient();
+  const { data, error } = await db
     .from('appointments')
     .insert({
       user_id: user.id,
@@ -103,8 +103,8 @@ export async function cancelAppointment(formData: FormData): Promise<Appointment
   const id = formData.get('id');
   if (typeof id !== 'string') return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { error } = await supabase
+  const db = createClient();
+  const { error } = await db
     .from('appointments')
     .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
     .eq('id', id)
@@ -113,7 +113,7 @@ export async function cancelAppointment(formData: FormData): Promise<Appointment
   if (error) return { status: 'error', reason: 'failed' };
 
   // Pending reminders for a cancelled appointment must never go out.
-  await supabase
+  await db
     .from('reminder_jobs')
     .update({ status: 'skipped' })
     .eq('appointment_id', id)
@@ -128,8 +128,8 @@ export async function confirmAppointment(formData: FormData): Promise<Appointmen
   const id = formData.get('id');
   if (typeof id !== 'string') return { status: 'error', reason: 'invalid' };
 
-  const supabase = createClient();
-  const { error } = await supabase
+  const db = createClient();
+  const { error } = await db
     .from('appointments')
     .update({ status: 'confirmed', confirmed_at: new Date().toISOString() })
     .eq('id', id)

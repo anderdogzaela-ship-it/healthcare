@@ -1,11 +1,4 @@
-/**
- * Types for the schema in supabase/migrations.
- *
- * Written by hand to match the migration. Once the Supabase CLI is linked to
- * the project, regenerate with `npm run db:types` and this file is replaced by
- * the generated version.
- */
-
+/** Application tables in db/migrations. */
 export type UnitSystem = 'metric' | 'imperial';
 export type AppLocale = 'en' | 'es' | 'pt';
 export type ApiKeyScope = 'read' | 'write';

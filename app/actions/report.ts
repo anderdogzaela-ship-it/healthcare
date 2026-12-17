@@ -1,11 +1,11 @@
 'use server';
 
-import { createClient, requireUser } from '@/lib/supabase/server';
+import { createClient, requireUser } from '@/lib/db/server';
 import { localDate } from '@/lib/data/health';
 import { getWeeklyReport } from '@/lib/data/weekly-report';
 import { emailConfigured, sendEmail } from '@/lib/email/send';
 import { weeklyReportEmail } from '@/lib/email/weekly-report';
-import { siteUrl } from '@/lib/supabase/env';
+import { siteUrl } from '@/lib/db/env';
 import { isLocale } from '@/lib/i18n/config';
 
 export type SendReportResult =
@@ -18,14 +18,14 @@ export async function sendMyWeeklyReport(): Promise<SendReportResult> {
   if (!emailConfigured()) return { status: 'error', reason: 'not_configured' };
   if (!user.email) return { status: 'error', reason: 'no_email' };
 
-  const supabase = createClient();
-  const { data: profile } = await supabase
+  const db = createClient();
+  const { data: profile } = await db
     .from('profiles')
     .select('full_name, timezone, locale')
     .eq('id', user.id)
     .single();
 
-  const report = await getWeeklyReport(supabase, user.id, localDate(profile?.timezone ?? 'UTC'));
+  const report = await getWeeklyReport(db, user.id, localDate(profile?.timezone ?? 'UTC'));
   const locale = isLocale(profile?.locale) ? profile.locale : 'en';
 
   const result = await sendEmail(

@@ -20,7 +20,7 @@ patient ──reply on WhatsApp──► Twilio ──webhook──► n8n
 ## Endpoints
 
 All three require the header `x-api-key: $AUTOMATION_API_KEY`. They use the
-Supabase service role, which bypasses row level security, so **the key is the
+database owner connection, which bypasses row level security, so **the key is the
 only thing protecting every user's data** — treat it like a password, keep it
 out of the repository, and rotate it if it leaks.
 
