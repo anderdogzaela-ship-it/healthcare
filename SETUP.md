@@ -25,6 +25,14 @@ queries and PostgreSQL row-level security. No browser database keys are needed.
 
 ## Deployment and existing accounts
 
+The original Vercel production project uses the Neon integration prefix
+`POSTGRES_URL_NON_POOLING_`. Its pooled variable is
+`POSTGRES_URL_NON_POOLING_DATABASE_URL`. The app uses that as a production-only
+fallback when `DATABASE_URL` is absent. Use the matching unpooled connection
+for migrations. Set `HEALTHAI_SITE_URL` on production to override a shared
+`NEXT_PUBLIC_SITE_URL` without changing preview deployments. Configure a
+separate database and auth secret for previews.
+
 Create a fresh Neon project for each environment. Use the migration command once
 per database before deploying. Set the runtime variables above in Vercel with
 the deployed origin. Keep the migration URL local or in CI. The database owner
